@@ -53,10 +53,14 @@ export function parseDetailText(text) {
   };
 }
 // Put a run together, reusing SKUs read on earlier days for listings already known
-export function buildFeed({ cards, bmIds, details, prev, checkedAt }) {
+export const BM_SCOPE = 'Building Materials';
+// scope: 'Building Materials' when only that filter was read, so the page leaves other items alone.
+// Left out, it is worked out: a read where every listing is a building materials one is that scope.
+export function buildFeed({ cards, bmIds, details, prev, checkedAt, scope }) {
   const prevById = {};
   (prev && prev.listings || []).forEach(l => { prevById[l.id] = l; });
-  const bm = new Set(bmIds);
+  const bm = new Set(bmIds || []);
+  if (!scope) scope = cards.length && cards.every(c => bm.has(c.id)) ? BM_SCOPE : 'all';
   const problems = [];
   const listings = cards.map(c => {
     const d = details[c.id] || {};
@@ -68,18 +72,33 @@ export function buildFeed({ cards, bmIds, details, prev, checkedAt }) {
       id: c.id, sku, name: c.name,
       was: d.was || c.was || '', now: d.now || c.now || '', unit: c.unit || 'EACH',
       qty: d.qty != null ? d.qty : (p.qty != null ? p.qty : null),
-      category: bm.has(c.id) ? 'Building Materials' : '',
+      category: scope === BM_SCOPE || bm.has(c.id) ? BM_SCOPE : '',
     };
   }).sort((a, b) => a.id.localeCompare(b.id));
-  const prevCount = prev && prev.complete && prev.listings ? prev.listings.length : 0;
+  const prevScope = prev ? (prev.scope || 'all') : '';
+  // Only compare with a read of the same kind: a building materials read is naturally smaller than a full one
+  const prevCount = prev && prev.complete && prev.listings && prevScope === scope ? prev.listings.length : 0;
   // A sudden drop to under half of yesterday's count is more likely a bad read than a sell-off
   if (prevCount >= 20 && listings.length < prevCount / 2) problems.push('only ' + listings.length + ' listings, was ' + prevCount);
   if (listings.length < 10) problems.push('only ' + listings.length + ' listings');
-  return {
-    store: STORE_NAME, storeId: STORE_ID, checkedAt,
+  const feed = {
+    store: STORE_NAME, storeId: STORE_ID, checkedAt, scope,
     complete: problems.length === 0, problems,
     count: listings.length, listings,
   };
+  if (scope === BM_SCOPE) {
+    // Every building materials SKU ever seen on the list, with the last day it was seen.
+    // The page only removes an item it knows was on this list and has now left it.
+    const seen = Object.assign({}, prev && prev.seenSkus || {});
+    (prev && prev.listings || []).forEach(l => {
+      const d = String(l.sku || '').replace(/\D/g, '');
+      if (d && /building materials/i.test(l.category || '') && !seen[d]) seen[d] = String(prev.checkedAt || '').slice(0, 10);
+    });
+    const day = String(checkedAt || '').slice(0, 10);
+    listings.forEach(l => { const d = String(l.sku || '').replace(/\D/g, ''); if (d) seen[d] = day; });
+    feed.seenSkus = seen;
+  }
+  return feed;
 }
 
 // ---- browser part ----
@@ -157,9 +176,10 @@ export async function run(outPath) {
   const page = await context.newPage();
   try {
     await setStore(page);
-    const raw = await readListPages(page, '');
+    // David asked for building materials only (Dec 17), so only that filter is read
+    const raw = await readListPages(page, BM_PARAM);
     const cards = raw.map(c => parseCardText(c.id, c.name, c.text));
-    const bmIds = (await readListPages(page, BM_PARAM)).map(c => c.id);
+    const bmIds = raw.map(c => c.id);
     const prevById = {};
     (prev && prev.listings || []).forEach(l => { prevById[l.id] = l; });
     const details = {};
@@ -170,7 +190,7 @@ export async function run(outPath) {
       await page.waitForTimeout(1000 + Math.random() * 1500);
       details[c.id] = parseDetailText(await page.evaluate(() => document.body.innerText));
     }
-    const feed = buildFeed({ cards, bmIds, details, prev, checkedAt: new Date().toISOString() });
+    const feed = buildFeed({ cards, bmIds, details, prev, checkedAt: new Date().toISOString(), scope: BM_SCOPE });
     if (!feed.listings.length) throw new Error('no listings read');
     fs.writeFileSync(outPath, JSON.stringify(feed, null, 1) + '\n');
     console.log(`${feed.count} listings, ${bmIds.length} building materials, complete=${feed.complete}`);

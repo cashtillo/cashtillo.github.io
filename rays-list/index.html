@@ -1021,11 +1021,15 @@ function addedMs(l){
   return m?new Date(+m[3],+m[1]-1,+m[2]).getTime():0;
 }
 function liveSkuSet(f){var s={};(f.listings||[]).forEach(function(x){var d=skuDigits(x.sku);if(d)s[d]=true;});return s;}
+// A check of the Building Materials list only says nothing about items listed under other departments,
+// so it only removes items it has seen on that list before and that have now left it.
+function feedIsBmOnly(f){return !!f&&/building materials/i.test(f.scope||'');}
+function seenSkuSet(f){var s={};Object.keys(f&&f.seenSkus||{}).forEach(function(k){var d=skuDigits(k);if(d)s[d]=true;});return s;}
 // Pure: what a check means for the listings on this page. Returns {hide:[{sid,sku}], back:[sid], dropKeep:[sku]}
 function planSync(f,listings,soldOut,gone,keep,now){
-  var out={hide:[],back:[],dropKeep:[]};
+  var out={hide:[],back:[],dropKeep:[],unseen:0};
   if(feedStatus(f,now)!=='ok')return out;
-  var live=liveSkuSet(f);
+  var live=liveSkuSet(f),bmOnly=feedIsBmOnly(f),seen=bmOnly?seenSkuSet(f):null;
   // Listed again: undo our own hiding, and stop keeping SKUs the store lists once more
   Object.keys(gone).forEach(function(sid){if(live[gone[sid].sku])out.back.push(sid);});
   Object.keys(keep).forEach(function(d){if(live[d])out.dropKeep.push(d);});
@@ -1033,6 +1037,7 @@ function planSync(f,listings,soldOut,gone,keep,now){
     var sid=sidOf(l),d=skuDigits(l.sku);
     if(!d||live[d]||soldOut[sid]||keep[d])return;
     if(l.uploaded){var a=addedMs(l);if(!a||now-a<UPLOAD_GRACE_DAYS*86400000)return;}
+    if(bmOnly&&!seen[d]){out.unseen++;return;}
     out.hide.push({sid:sid,sku:d});
   });
   return out;
@@ -1072,7 +1077,7 @@ async function syncWithFeed(){
   p.hide.forEach(function(h){so[h.sid]=now;gone[h.sid]={sku:h.sku,at:now};});
   if(p.back.length||p.dropKeep.length||p.hide.length){setSoldOut(so);setGone(gone);setKeep(keep);}
   startedListings=planStarted(feed,getAllListings(),now);
-  feed&&(feed._result={hidden:p.hide.length,back:p.back.length});
+  feed&&(feed._result={hidden:p.hide.length,back:p.back.length,unseen:p.unseen});
   return p;
 }
 function syncNoteHtml(){
@@ -1084,6 +1089,8 @@ function syncNoteHtml(){
   var parts=['Checked against Ray&#39;s List for Hodgkins <b>'+esc(when)+'</b>.'];
   var h=feed._result?feed._result.hidden:0;
   if(h)parts.push('<b>'+h+'</b> item'+(h!==1?'s':'')+' no longer listed moved to Sold out.');
+  var u=feed._result?feed._result.unseen:0;
+  if(u)parts.push('<b>'+u+'</b> item'+(u!==1?'s were':' was')+' never on the Building Materials list, so '+(u!==1?'they were':'it was')+' left for you to check.');
   if(startedListings.length)parts.push('<b>'+startedListings.length+'</b> new building materials listing'+(startedListings.length!==1?'s need':' needs')+' a bin tag.');
   return {warn:false,html:parts.join(' ')};
 }
