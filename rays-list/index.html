@@ -372,7 +372,7 @@ header{background:var(--surface);border-bottom:1px solid var(--border);padding:8
       <div class="help-item"><h4>Search</h4><p>Type any part of the item name or SKU, with or without the dash, to find a listing.</p></div>
       <div class="help-item"><h4>View &amp; Print</h4><p>Tap View &amp; Print on any card to open the original tag, then print from your browser.</p></div>
       <div class="help-item"><h4>Adding a new listing</h4><p>Save the approval email to the Ray's List folder, then upload the PDF here. Every listing inside is scanned automatically. Uploads are saved on the device you upload from.</p></div>
-      <div class="help-item"><h4>Ray&#39;s List check</h4><p>Every morning the page is checked against Menards&#39; Ray&#39;s List for Hodgkins. Items no longer listed there move to Sold out on their own and are removed after 7 days. New building materials listings show under Needs bin tag until you upload their bin tag PDF.</p></div>
+      <div class="help-item"><h4>Ray&#39;s List check</h4><p>Every morning the page is checked against the Building Materials part of Menards&#39; Ray&#39;s List for Hodgkins. Items not listed there move to Sold out on their own and are removed after 7 days. Tap Restore to keep one. New building materials listings show under Needs bin tag until you upload their bin tag PDF.</p></div>
       <div class="help-item"><h4>Sold out</h4><p>Tap Sold out when an item sells through. It hides from the main list and is removed after 7 days. Tap Restore before then to bring it back.</p></div>
       <div class="help-item"><h4>Audit mode</h4><p>PIN protected. Shows every original tag as one scroll, so you can scan barcodes off the screen or print them all. Ask David for access.</p></div>
     </div>
@@ -993,7 +993,7 @@ function closeViewer(){closeModal('viewerBg');document.getElementById('viewerCan
 
 // -- RAY'S LIST SYNC (Hodgkins) --
 // A daily check reads Menards' Ray's List for the Hodgkins store and saves it as hodgkins.json next to this page.
-// Items whose SKU is no longer listed there go to Sold out (hidden now, removed for good after 7 days).
+// Items that are not on the Hodgkins Building Materials list go to Sold out (hidden now, removed for good after 7 days).
 // Building materials listings that are on Ray's List but not here show as "Needs bin tag" cards.
 var FEED_URL='hodgkins.json';
 var FEED_STORE_ID=3206;
@@ -1021,44 +1021,76 @@ function addedMs(l){
   return m?new Date(+m[3],+m[1]-1,+m[2]).getTime():0;
 }
 function liveSkuSet(f){var s={};(f.listings||[]).forEach(function(x){var d=skuDigits(x.sku);if(d)s[d]=true;});return s;}
-// A check of the Building Materials list only says nothing about items listed under other departments,
-// so it only removes items it has seen on that list before and that have now left it.
-function feedIsBmOnly(f){return !!f&&/building materials/i.test(f.scope||'');}
-function seenSkuSet(f){var s={};Object.keys(f&&f.seenSkus||{}).forEach(function(k){var d=skuDigits(k);if(d)s[d]=true;});return s;}
+// Menards puts some Ray's List items under a catch-all SKU (1000054 is on several unrelated items),
+// so for a SKU that more than one Ray's List listing carries, the names have to match as well.
+var NAME_STOP={the:1,and:1,for:1,with:1,pack:1,each:1,from:1};
+function nameTokens(s){var o={};String(s||'').toLowerCase().replace(/&[a-z]+;/g,' ').split(/[^a-z]+/).forEach(function(w){if(w.length>=3&&!NAME_STOP[w])o[w]=true;});return Object.keys(o);}
+function namesMatch(a,b){
+  var ta=nameTokens(a),tb=nameTokens(b);if(!ta.length||!tb.length)return false;
+  var inB={};tb.forEach(function(w){inB[w]=true;});
+  var n=ta.filter(function(w){return inB[w];}).length;
+  return n>=Math.min(2,ta.length,tb.length);
+}
+// SKU digits -> names of the Ray's List listings, only for SKUs that 2 or more different items share
+// (the same item listed twice, like two LVLs, still counts as one item with both quantities)
+function sharedSkuNames(f){
+  var by={};(f&&f.listings||[]).forEach(function(x){var d=skuDigits(x.sku);if(d)(by[d]=by[d]||[]).push(x.name||'');});
+  var out={};Object.keys(by).forEach(function(d){var n=by[d];if(n.length>1&&!n.every(function(m){return namesMatch(m,n[0]);}))out[d]=n;});return out;
+}
+function listingIsLive(l,live,shared){
+  var d=skuDigits(l&&l.sku);if(!d||!live[d])return false;
+  if(!shared[d])return true;
+  return shared[d].some(function(n){return namesMatch(l.name,n);});
+}
 // Pure: what a check means for the listings on this page. Returns {hide:[{sid,sku}], back:[sid], dropKeep:[sku]}
+// Every card whose item is not on the Hodgkins Building Materials list goes to Sold out (back in 7 days by Restore).
 function planSync(f,listings,soldOut,gone,keep,now){
   var out={hide:[],back:[],dropKeep:[],unseen:0};
   if(feedStatus(f,now)!=='ok')return out;
-  var live=liveSkuSet(f),bmOnly=feedIsBmOnly(f),seen=bmOnly?seenSkuSet(f):null;
+  var live=liveSkuSet(f),shared=sharedSkuNames(f),bySid={};
+  listings.forEach(function(l){bySid[sidOf(l)]=l;});
   // Listed again: undo our own hiding, and stop keeping SKUs the store lists once more
-  Object.keys(gone).forEach(function(sid){if(live[gone[sid].sku])out.back.push(sid);});
-  Object.keys(keep).forEach(function(d){if(live[d])out.dropKeep.push(d);});
+  Object.keys(gone).forEach(function(sid){
+    var d=gone[sid].sku,l=bySid[sid];
+    if(!live[d])return;
+    if(shared[d]&&!(l&&listingIsLive(l,live,shared)))return;
+    out.back.push(sid);
+  });
+  Object.keys(keep).forEach(function(d){if(live[d]&&!shared[d])out.dropKeep.push(d);});
   listings.forEach(function(l){
     var sid=sidOf(l),d=skuDigits(l.sku);
-    if(!d||live[d]||soldOut[sid]||keep[d])return;
+    if(!d||soldOut[sid]||keep[d]||listingIsLive(l,live,shared))return;
     if(l.uploaded){var a=addedMs(l);if(!a||now-a<UPLOAD_GRACE_DAYS*86400000)return;}
-    if(bmOnly&&!seen[d]){out.unseen++;return;}
     out.hide.push({sid:sid,sku:d});
   });
   return out;
 }
 // Pure: building materials listings on Ray's List that have no listing on this page yet, one card per SKU
+// (one card per Ray's List listing when several listings share a SKU)
 function planStarted(f,listings,now){
   var st=feedStatus(f,now);
   if(st==='none'||st==='wrongstore'||st==='stale')return [];
-  var have={};listings.forEach(function(l){var d=skuDigits(l.sku);if(d)have[d]=true;});
+  var shared=sharedSkuNames(f);
+  var have={},sharedHave={};
+  listings.forEach(function(l){var d=skuDigits(l.sku);if(!d)return;if(shared[d])(sharedHave[d]=sharedHave[d]||[]).push(l.name||'');else have[d]=true;});
   var bySku={},order=[];
   (f.listings||[]).forEach(function(x){
-    var d=skuDigits(x.sku);
-    // A listing whose SKU wasn't read still shows, keyed by its Ray's List number
-    var key=d||(/^b-\d+$/.test(x.id||'')?x.id:'');
-    if(!key||(d&&have[d])||!/building materials/i.test(x.category||''))return;
-    d=key;
-    if(!bySku[d]){bySku[d]={id:'rl_'+d,started:true,type:'started',sku:skuDigits(x.sku),name:x.name||('Item '+d),was:x.was||'',now:x.now||'',unit:(x.unit||'EACH').toUpperCase(),qty:0,links:[]};order.push(d);}
-    var s=bySku[d];s.qty+=Number(x.qty)||0;
-    if(/^b-\d+$/.test(x.id||''))s.links.push(x.id);
+    var d=skuDigits(x.sku),bid=/^b-\d+$/.test(x.id||'')?x.id:'';
+    if(!/building materials/i.test(x.category||''))return;
+    var key;
+    if(d&&shared[d]){
+      if((sharedHave[d]||[]).some(function(n){return namesMatch(n,x.name);}))return;
+      key=bid||(d+'_'+(x.name||''));
+    }else{
+      // A listing whose SKU wasn't read still shows, keyed by its Ray's List number
+      key=d||bid;
+      if(!key||(d&&have[d]))return;
+    }
+    if(!bySku[key]){bySku[key]={id:'rl_'+key,started:true,type:'started',sku:d,name:x.name||('Item '+key),was:x.was||'',now:x.now||'',unit:(x.unit||'EACH').toUpperCase(),qty:0,links:[]};order.push(key);}
+    var s=bySku[key];s.qty+=Number(x.qty)||0;
+    if(bid)s.links.push(bid);
   });
-  return order.map(function(d){return bySku[d];});
+  return order.map(function(k){return bySku[k];});
 }
 async function loadFeed(){
   try{
@@ -1089,8 +1121,6 @@ function syncNoteHtml(){
   var parts=['Checked against Ray&#39;s List for Hodgkins <b>'+esc(when)+'</b>.'];
   var h=feed._result?feed._result.hidden:0;
   if(h)parts.push('<b>'+h+'</b> item'+(h!==1?'s':'')+' no longer listed moved to Sold out.');
-  var u=feed._result?feed._result.unseen:0;
-  if(u)parts.push('<b>'+u+'</b> item'+(u!==1?'s were':' was')+' never on the Building Materials list, so '+(u!==1?'they were':'it was')+' left for you to check.');
   if(startedListings.length)parts.push('<b>'+startedListings.length+'</b> new building materials listing'+(startedListings.length!==1?'s need':' needs')+' a bin tag.');
   return {warn:false,html:parts.join(' ')};
 }
