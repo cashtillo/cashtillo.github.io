@@ -4,300 +4,222 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bidroom Estimating Tool</title>
+<meta name="claude:search" content="A contractor estimating tool: enter SKU, retail, cost and quantity per line to see totals, profit and GMP percent with color coding, cut prices to a target with a smart price reducer, save and load jobs, import items from a PDF estimate, and print a quote. Navy page with a white worksheet card.">
+<meta name="theme-color" content="#0a1222">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: 'Segoe UI', sans-serif;
-    background: #1a1a2e;
-    min-height: 100vh;
-    padding: 20px;
-    color: #222;
-  }
-  .top-nav {
-    text-align: center;
-    margin-bottom: 18px;
-  }
-  .top-nav a {
-    color: #aaa;
-    text-decoration: none;
-    font-size: 13px;
-    border: 1px solid #444;
-    border-radius: 6px;
-    padding: 5px 14px;
-    transition: all 0.2s;
-  }
-  .top-nav a:hover { color: #fff; border-color: #777; }
-  .card {
-    background: #fff;
-    border-radius: 16px;
-    width: 100%;
-    max-width: 1000px;
-    margin: 0 auto;
-    overflow: hidden;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
-  }
-  .header {
-    background: #009b3a;
-    color: white;
-    padding: 24px 28px 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
-  .header p { font-size: 13px; opacity: 0.85; margin-top: 4px; }
-  .body { padding: 24px 28px; }
+  :root { color-scheme: dark; --bg:#0a1222; --surface:#111c33; --border:#23345a; --muted:#9aabc7; --navy:#0f1d3a; --green:#009b3a; --green-d:#007d2f; --blue:#2563eb; --line:#e3e8ef; --ink:#1b2333; --sub:#5b6576; }
+  * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); min-height: 100vh; color: var(--ink); overflow-x: clip; }
+  button, input, select { font: inherit; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+
+  /* Top bar */
+  .top-nav { position: sticky; top: 0; z-index: 50; background: var(--surface); border-bottom: 1px solid var(--border); padding: 6px 16px; }
+  .top-nav a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; padding: 8px 10px; margin-left: -10px; border-radius: 8px; min-height: 44px; display: inline-flex; align-items: center; }
+  .top-nav a:hover { color: #fff; background: #16233f; }
+
+  .page { padding: 20px 16px 48px; }
+  .card { background: #fff; border-radius: 16px; width: 100%; max-width: 1040px; margin: 0 auto; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.45); }
+  .header { background: var(--navy); color: #fff; padding: 22px 24px 18px; border-bottom: 4px solid var(--green); }
+  .header h1 { font-size: 22px; font-weight: 700; }
+  .header p { font-size: 14px; color: #b9c6de; margin-top: 4px; }
+  .body { padding: 20px 24px 24px; }
+
+  /* Job bar */
+  .job-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .job-name-input { flex: 1 1 220px; height: 44px; padding: 0 12px; border: 1.5px solid #cfd6e1; border-radius: 8px; font-size: 16px; color: var(--ink); }
+  .job-name-input:focus, .saved-select:focus { outline: none; border-color: var(--blue); }
+  .saved-select { flex: 1 1 200px; height: 44px; padding: 0 10px; border: 1.5px solid #cfd6e1; border-radius: 8px; font-size: 15px; background: #fff; color: var(--ink); max-width: 320px; }
+  .btn { height: 44px; padding: 0 16px; border-radius: 8px; border: 0; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-save { background: var(--green); color: #fff; }
+  .btn-save:hover { background: var(--green-d); }
+  .btn-del-saved { background: #fff; color: #b42318; border: 1.5px solid #f0c4c0; }
+  .btn-del-saved:hover { background: #fff3f2; }
+  .job-name-print { display: none; }
+
+  /* Legend */
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+  .dot-green { background: #d4edda; border: 2px solid #1b7a1b; }
+  .dot-orange { background: #fff3cd; border: 2px solid #b26a00; }
+  .dot-red { background: #ffe0e0; border: 2px solid #c0392b; }
 
   /* Table */
-  .table-wrap { overflow-x: auto; margin-bottom: 20px; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 700px; }
-  thead th {
-    background: #f5f5f5;
-    padding: 10px 8px;
-    text-align: left;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: #555;
-    border-bottom: 2px solid #e0e0e0;
-    white-space: nowrap;
-  }
-  thead th:first-child { border-radius: 8px 0 0 0; }
-  thead th:last-child { border-radius: 0 8px 0 0; text-align: center; }
-  tbody tr { border-bottom: 1px solid #f0f0f0; transition: background 0.15s; }
-  tbody tr:hover { background: #fafafa; }
-  tbody td { padding: 7px 8px; vertical-align: middle; }
-
-  /* GMP color rows */
+  .table-wrap { overflow-x: auto; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  thead th { background: #f4f6fa; padding: 10px 8px; text-align: left; font-size: 12px; font-weight: 700; color: var(--sub); border-bottom: 1px solid var(--line); white-space: nowrap; }
+  thead th:last-child { width: 44px; }
+  tbody tr { border-bottom: 1px solid #eef1f5; }
+  tbody tr:last-child { border-bottom: 0; }
+  tbody td { padding: 6px 8px; vertical-align: middle; }
+  tbody tr.gmp-green { background: #f3fbf5; }
+  tbody tr.gmp-orange { background: #fffaf0; }
+  tbody tr.gmp-red { background: #fff6f6; }
   tbody tr.gmp-green td.gmp-cell { color: #1b7a1b; font-weight: 700; }
-  tbody tr.gmp-orange td.gmp-cell { color: #c07000; font-weight: 700; }
+  tbody tr.gmp-orange td.gmp-cell { color: #b26a00; font-weight: 700; }
   tbody tr.gmp-red td.gmp-cell { color: #c0392b; font-weight: 700; }
-  tbody tr.gmp-green { background: #f0faf2; }
-  tbody tr.gmp-orange { background: #fffbf0; }
-  tbody tr.gmp-red { background: #fff5f5; }
-
-  .input-cell {
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    padding: 6px 8px;
-    font-size: 14px;
-    width: 100%;
-    min-width: 70px;
-    color: #222;
-    transition: border-color 0.2s;
-  }
-  .input-cell:focus { outline: none; border-color: #009b3a; }
-  .sku-input { min-width: 90px; }
-  .calc-cell { color: #444; font-weight: 500; white-space: nowrap; }
-  .del-btn {
-    background: none;
-    border: none;
-    color: #ccc;
-    cursor: pointer;
-    font-size: 18px;
-    padding: 2px 6px;
-    border-radius: 4px;
-    transition: color 0.2s;
-    display: block;
-    margin: 0 auto;
-  }
-  .del-btn:hover { color: #e74c3c; }
+  .input-cell { border: 1px solid #d3d9e3; border-radius: 6px; padding: 0 8px; height: 38px; font-size: 15px; width: 100%; min-width: 72px; color: var(--ink); background: #fff; }
+  .input-cell:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+  .sku-input { min-width: 96px; }
+  .calc-cell { color: #3b4557; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .del-btn { background: none; border: 0; color: #a0a9b8; cursor: pointer; font-size: 20px; width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; margin: 0 auto; }
+  .del-btn:hover { color: #c0392b; background: #fdecea; }
 
   /* Buttons row */
-  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
-  .add-btn {
-    background: #009b3a;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    padding: 10px 20px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-  .add-btn:hover { background: #007d2f; }
-  .clear-btn {
-    background: none;
-    border: 2px solid #e0e0e0;
-    border-radius: 8px;
-    padding: 10px 20px;
-    font-size: 14px;
-    color: #888;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  .clear-btn:hover { border-color: #bbb; color: #555; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .add-btn { background: var(--green); color: #fff; }
+  .add-btn:hover { background: var(--green-d); }
+  .clear-btn { background: #fff; border: 1.5px solid #cfd6e1; color: var(--sub); }
+  .clear-btn:hover { border-color: #a9b4c4; color: var(--ink); }
+  .btn-print { background: var(--navy); color: #fff; }
+  .btn-print:hover { background: #1b2d55; }
+  .btn-import { background: var(--blue); color: #fff; }
+  .btn-import:hover { background: #1d4fd0; }
+  .btn-import:disabled { opacity: .7; cursor: wait; }
 
   /* Reducer */
-  .reducer-box {
-    background: #f8f8f8;
-    border: 2px solid #e0e0e0;
-    border-radius: 12px;
-    padding: 18px 20px;
-    margin-bottom: 24px;
-  }
-  .reducer-box h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #555; margin-bottom: 12px; }
+  .reducer-box { background: #f6f8fb; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 20px; }
+  .reducer-box h3 { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 10px; }
   .reducer-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .reducer-label { font-size: 14px; color: #555; white-space: nowrap; }
-  .reducer-input {
-    border: 2px solid #e0e0e0;
-    border-radius: 8px;
-    padding: 8px 12px;
-    font-size: 14px;
-    width: 140px;
-    transition: border-color 0.2s;
-  }
-  .reducer-input:focus { outline: none; border-color: #009b3a; }
-  .reduce-btn {
-    background: #1a1a2e;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    padding: 10px 18px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-  .reduce-btn:hover { background: #2e2e50; }
-  .undo-btn {
-    background: none;
-    border: 2px solid #e0e0e0;
-    border-radius: 8px;
-    padding: 10px 14px;
-    font-size: 14px;
-    color: #888;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  .undo-btn:hover { border-color: #bbb; color: #555; }
-  .reducer-msg { font-size: 13px; color: #009b3a; font-weight: 600; margin-top: 6px; display: none; }
+  .reducer-label { font-size: 14px; color: var(--sub); white-space: nowrap; }
+  .reducer-input { border: 1.5px solid #cfd6e1; border-radius: 8px; height: 44px; padding: 0 12px; font-size: 16px; width: 140px; color: var(--ink); background: #fff; }
+  .reducer-input:focus { outline: none; border-color: var(--blue); }
+  .reduce-btn { background: var(--navy); color: #fff; }
+  .reduce-btn:hover { background: #1b2d55; }
+  .undo-btn { background: #fff; border: 1.5px solid #cfd6e1; color: var(--sub); }
+  .reducer-msg { font-size: 14px; color: #157a36; font-weight: 600; margin-top: 8px; display: none; }
   .reducer-msg.error { color: #c0392b; }
 
   /* Summary */
-  .summary-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    margin-bottom: 20px;
-  }
-  @media (max-width: 600px) { .summary-grid { grid-template-columns: 1fr; } }
-  .summary-box {
-    border: 2px solid #f0f0f0;
-    border-radius: 12px;
-    padding: 16px 20px;
-  }
-  .summary-box h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #888; margin-bottom: 12px; }
-  .sum-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; border-bottom: 1px solid #f5f5f5; }
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .summary-box { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .summary-box h3, .rebate-box h3 { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+  .rebate-box h3 { color: #157a36; }
+  .sum-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; font-size: 15px; border-bottom: 1px solid #f0f2f6; }
   .sum-row:last-child { border-bottom: none; }
-  .sum-row .sl { color: #666; }
-  .sum-row .sv { font-weight: 600; }
-  .sum-row.highlight .sl { font-weight: 700; color: #222; font-size: 15px; }
-  .sum-row.highlight .sv { font-weight: 800; color: #009b3a; font-size: 17px; }
+  .sum-row .sl { color: var(--sub); }
+  .sum-row .sv { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sum-row.highlight .sl { font-weight: 700; color: var(--ink); font-size: 16px; }
+  .sum-row.highlight .sv { font-weight: 800; color: var(--navy); font-size: 19px; }
+  .rebate-box { background: #f1faf4; border: 2px solid var(--green); border-radius: 12px; padding: 16px 18px; }
+  .rebate-box .sum-row.highlight .sv { color: #157a36; }
+  .delivery-input { border: 1.5px solid #cfd6e1; border-radius: 6px; height: 36px; padding: 0 8px; font-size: 15px; width: 110px; text-align: right; color: var(--ink); background: #fff; }
+  .note { font-size: 13px; color: #7a8496; margin-top: 6px; }
 
-  .rebate-box {
-    background: #f0faf4;
-    border: 2px solid #009b3a;
-    border-radius: 12px;
-    padding: 16px 20px;
+  /* Dialogs and toast */
+  .overlay { position: fixed; inset: 0; background: rgba(5,10,20,.7); z-index: 2000; display: none; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow: auto; }
+  .overlay.open { display: flex; }
+  .dialog { background: #fff; border-radius: 14px; width: 100%; max-width: 400px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .dialog p { font-size: 16px; color: var(--ink); margin-bottom: 18px; }
+  .dialog-btns { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .btn-cancel { background: #f1f3f7; color: #3b4557; border: 1px solid #d3d9e3; }
+  .btn-ok { background: var(--navy); color: #fff; }
+  .btn-ok.danger { background: #c0392b; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); background: #0f1d3a; color: #fff; border: 1px solid #2c4170; padding: 12px 18px; border-radius: 10px; font-size: 15px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 3000; max-width: calc(100% - 32px); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* PDF import modal */
+  .pdf-modal-overlay { position: fixed; inset: 0; background: rgba(5,10,20,.7); z-index: 2000; display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow: auto; }
+  .pdf-modal { background: #fff; border-radius: 14px; width: 100%; max-width: 640px; padding: 22px; }
+  .pdf-modal h2 { margin: 0 0 4px; font-size: 18px; color: var(--ink); }
+  .pdf-modal .sub { font-size: 14px; color: var(--sub); margin: 0 0 14px; }
+  .pdf-raw { background: #f4f6fa; border-radius: 8px; padding: 10px; font-size: 12px; font-family: ui-monospace, "SF Mono", Menlo, monospace; max-height: 140px; overflow: auto; color: #4a5568; white-space: pre-wrap; margin-bottom: 14px; border: 1px solid var(--line); }
+  .pdf-items-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 12px; }
+  .pdf-items-table th { text-align: left; padding: 6px 8px; background: #f4f6fa; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--sub); }
+  .pdf-items-table td { padding: 4px 8px; border-bottom: 1px solid #eef1f5; }
+  .pdf-items-table input { border: 1px solid #d3d9e3; border-radius: 6px; height: 38px; padding: 0 8px; font-size: 15px; }
+  .pdf-x { background: none; border: 0; color: #c0392b; cursor: pointer; font-size: 18px; width: 40px; height: 40px; border-radius: 8px; }
+  .pdf-add { font-size: 14px; background: none; border: 1.5px solid var(--green); color: #157a36; border-radius: 8px; height: 40px; padding: 0 14px; cursor: pointer; font-weight: 600; }
+  .pdf-modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+  .pdf-cancel { background: #f1f3f7; border: 1px solid #d3d9e3; color: #3b4557; }
+  .pdf-load { background: var(--green); color: #fff; }
+
+  /* Phone layout: each line item becomes a small card */
+  @media screen and (max-width: 680px) {
+    .page { padding: 12px 10px 40px; }
+    .header, .body { padding-left: 16px; padding-right: 16px; }
+    .summary-grid { grid-template-columns: 1fr; }
+    .table-wrap { border: 0; overflow: visible; }
+    #itemTable thead { display: none; }
+    #itemTable, #itemTable tbody { display: block; }
+    #itemTable tr { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px 10px; padding: 12px 12px 10px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; position: relative; }
+    #itemTable tr:last-child { border-bottom: 1px solid var(--line); }
+    #itemTable td { display: block; padding: 0; }
+    #itemTable td::before { content: attr(data-l); display: block; font-size: 12px; color: var(--sub); margin-bottom: 2px; }
+    #itemTable td.sku-td { grid-column: 1 / -1; padding-right: 44px; }
+    #itemTable td.del-td { position: absolute; top: 6px; right: 6px; }
+    #itemTable td.del-td::before { display: none; }
+    #itemTable td.calc-cell { font-size: 14px; }
+    .input-cell { height: 44px; font-size: 16px; min-width: 0; }
+    .reducer-input { width: 110px; }
+    .btn-row .btn { flex: 1 1 auto; justify-content: center; }
   }
-  .rebate-box h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #009b3a; margin-bottom: 12px; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 
-  /* GMP legend */
-  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
-  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #555; }
-  .legend-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
-  .dot-green { background: #d4edda; border: 2px solid #1b7a1b; }
-  .dot-orange { background: #fff3cd; border: 2px solid #c07000; }
-  .dot-red { background: #ffe0e0; border: 2px solid #c0392b; }
-
-/* ââ Job bar styles ââ */
-.job-bar { display:flex; align-items:center; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
-.job-name-input { flex:1; min-width:180px; padding:8px 12px; border:1.5px solid #ccc; border-radius:6px; font-size:0.95rem; font-family:inherit; }
-.btn-save { background:#1a7a3c; color:#fff; border:none; padding:8px 14px; border-radius:6px; cursor:pointer; font-size:0.85rem; white-space:nowrap; }
-.btn-save:hover { background:#155f30; }
-.saved-select { padding:8px 10px; border:1.5px solid #ccc; border-radius:6px; font-size:0.85rem; max-width:230px; }
-.btn-del-saved { background:#c0392b; color:#fff; border:none; padding:8px 10px; border-radius:6px; cursor:pointer; font-size:0.85rem; }
-.btn-del-saved:hover { background:#a93226; }
-.job-name-print { font-size:1.3rem; font-weight:700; margin-bottom:12px; color:#1a7a3c; display:none; }
-.btn-print { background:#2c3e50 !important; color:#fff !important; border:none !important; }
-.btn-print:hover { background:#1a252f !important; }
-.btn-import { background:#1a5fa8; color:#fff; border:none; border-radius:6px; padding:7px 14px; font-size:13px; cursor:pointer; font-weight:600; }
-  .btn-import:hover { background:#154e8c; }
-  .pdf-modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:2000; display:flex; align-items:flex-start; justify-content:center; padding:40px 20px; overflow:auto; }
-  .pdf-modal { background:#fff; border-radius:12px; width:100%; max-width:680px; padding:24px; }
-  .pdf-modal h2 { margin:0 0 4px; font-size:17px; color:#111; }
-  .pdf-modal .sub { font-size:12px; color:#777; margin:0 0 14px; }
-  .pdf-raw { background:#f4f4f4; border-radius:6px; padding:10px; font-size:11px; font-family:monospace; max-height:130px; overflow:auto; color:#555; white-space:pre-wrap; margin-bottom:16px; border:1px solid #ddd; }
-  .pdf-items-table { width:100%; border-collapse:collapse; font-size:13px; margin-bottom:14px; }
-  .pdf-items-table th { text-align:left; padding:5px 10px; background:#f0f0f0; border-bottom:2px solid #ddd; font-size:12px; text-transform:uppercase; letter-spacing:0.4px; }
-  .pdf-items-table td { padding:4px 10px; border-bottom:1px solid #eee; }
-  .pdf-items-table input { border:1px solid #ddd; border-radius:4px; padding:4px 7px; font-size:13px; }
-  .pdf-modal-btns { display:flex; gap:10px; justify-content:flex-end; }
-  .pdf-modal-btns button { padding:8px 20px; border-radius:6px; font-size:14px; cursor:pointer; font-weight:600; }
-  .pdf-cancel { background:#f0f0f0; border:1px solid #ccc; color:#444; }
-  .pdf-load { background:#009b3a; border:none; color:#fff; }
-@media print {
-  body { background:#fff !important; color:#000 !important; }
-  .top-nav, a[style*="position:fixed"] { display:none !important; }
-  .no-print, .legend, .reducer-box, .btn-row { display:none !important; }
-  .card { box-shadow:none !important; border:none !important; padding:0 !important; margin:0 !important; }
-  .header { background:#009b3a !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; padding:16px 20px !important; margin-bottom:12px; }
-  .header h1, .header p { color:#fff !important; }
-  .job-name-print { display:block !important; font-size:15px; font-weight:700; color:#000; margin:6px 0 14px; }
-  .table-wrap { overflow:visible !important; margin-bottom:14px; }
-  table { min-width:0 !important; width:100% !important; border-collapse:collapse; font-size:10px; }
-  #itemTable th, #itemTable td { border:1px solid #aaa; padding:4px 6px; }
-  #itemTable thead th { background:#eeeeee !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  #itemTable th:last-child, #itemTable td:last-child { display:none !important; }
-  button { display:none !important; }
-  input[type=text], input[type=number] { border:none !important; background:transparent !important; padding:0 !important; font-size:10px; width:auto !important; box-shadow:none !important; }
-  .summary-grid { display:grid !important; grid-template-columns:1fr 1fr; gap:16px; }
-  .summary-box, .rebate-box { page-break-inside:avoid; border:1px solid #ccc !important; padding:12px !important; border-radius:4px; background:#fff !important; }
-  .rebate-box { border-color:#1a7a3c !important; }
-  .sum-row { display:flex; justify-content:space-between; padding:3px 0; font-size:11px; }
-  .sum-row.highlight { font-weight:700; border-top:1px solid #ccc; margin-top:4px; padding-top:6px; }
-}
+  @media print {
+    body { background: #fff !important; color: #000 !important; }
+    .top-nav, .page-toast, .overlay, .toast { display: none !important; }
+    .page { padding: 0 !important; }
+    .no-print, .legend, .reducer-box, .btn-row { display: none !important; }
+    .card { box-shadow: none !important; border: none !important; border-radius: 0 !important; max-width: none !important; }
+    .header { background: #009b3a !important; border: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 16px 20px !important; margin-bottom: 12px; }
+    .header h1, .header p { color: #fff !important; }
+    .body { padding: 0 !important; }
+    .job-name-print { display: block !important; font-size: 15px; font-weight: 700; color: #000; margin: 6px 0 14px; }
+    .table-wrap { overflow: visible !important; margin-bottom: 14px; border: 0 !important; }
+    table { width: 100% !important; border-collapse: collapse; font-size: 10px; }
+    #itemTable th, #itemTable td { border: 1px solid #aaa; padding: 4px 6px; }
+    #itemTable thead th { background: #eeeeee !important; color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #itemTable tbody tr { background: #fff !important; }
+    #itemTable th:last-child, #itemTable td:last-child { display: none !important; }
+    button { display: none !important; }
+    input[type=text], input[type=number] { border: none !important; background: transparent !important; padding: 0 !important; height: auto !important; font-size: 10px; width: auto !important; box-shadow: none !important; }
+    .delivery-input { text-align: right; }
+    .summary-grid { display: grid !important; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .summary-box, .rebate-box { page-break-inside: avoid; border: 1px solid #ccc !important; padding: 12px !important; border-radius: 4px; background: #fff !important; }
+    .rebate-box { border-color: #1a7a3c !important; }
+    .summary-box h3, .rebate-box h3 { font-size: 12px; }
+    .sum-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 11px; }
+    .sum-row.highlight .sl, .sum-row.highlight .sv { font-size: 12px; }
+    .sum-row.highlight { font-weight: 700; border-top: 1px solid #ccc; margin-top: 4px; padding-top: 6px; }
+    .note { display: none; }
+  }
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
 
 <div class="top-nav">
-  <a href="/">🧰 Menards Tool Boxes</a>
+  <a href="index.html">&larr; Tool Boxes</a>
 </div>
 
+<div class="page">
 <div class="card">
   <div class="header">
     <div>
       <h1>Bidroom Estimating Tool</h1>
-      <p>Enter items → auto-calculates margin, profit &amp; rebate</p>
+      <p>Enter items, and margin, profit and rebate calculate as you type</p>
     </div>
   </div>
 
   <div class="body">
 
-    <!-- Legend -->
     <div class="job-bar no-print">
-  <input type="text" id="jobName" class="job-name-input" placeholder="Job / Project Name..." />
-  <button class="btn-save" onclick="saveEstimate()">&#x1F4BE; Save</button>
-  <select id="savedList" class="saved-select" onchange="loadEstimate(this.value)">
-    <option value="">&#x1F4C2; Load Saved...</option>
-  </select>
-  <button class="btn-del-saved" onclick="deleteSaved()" title="Delete selected">&#x1F5D1;</button>
-</div>
-<div id="jobNameDisplay" class="job-name-print"></div>
-<div class="legend">
-      <div class="legend-item"><div class="legend-dot dot-green"></div> GMP &gt; 20% (Healthy)</div>
-      <div class="legend-item"><div class="legend-dot dot-orange"></div> GMP 10–20% (Watch)</div>
-      <div class="legend-item"><div class="legend-dot dot-red"></div> GMP &lt; 10% (Low)</div>
+      <input type="text" id="jobName" class="job-name-input" placeholder="Job or project name" autocomplete="off" aria-label="Job or project name">
+      <button class="btn btn-save" onclick="saveEstimate()">Save</button>
+      <select id="savedList" class="saved-select" onchange="loadEstimate(this.value)" aria-label="Load a saved estimate">
+        <option value="">Load saved...</option>
+      </select>
+      <button class="btn btn-del-saved" onclick="deleteSaved()" title="Delete selected estimate" aria-label="Delete selected estimate">Delete</button>
+    </div>
+    <div id="jobNameDisplay" class="job-name-print"></div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot dot-green"></div> GMP over 20% (healthy)</div>
+      <div class="legend-item"><div class="legend-dot dot-orange"></div> GMP 10 to 20% (watch)</div>
+      <div class="legend-item"><div class="legend-dot dot-red"></div> GMP under 10% (low)</div>
     </div>
 
-    <!-- Items Table -->
     <div class="table-wrap">
       <table id="itemTable">
         <thead>
@@ -311,47 +233,44 @@
             <th>Total Cost ($)</th>
             <th>Profit ($)</th>
             <th>GMP %</th>
-            <th></th>
+            <th><span class="no-print" style="position:absolute;left:-9999px">Remove</span></th>
           </tr>
         </thead>
         <tbody id="tableBody"></tbody>
       </table>
     </div>
 
-    <!-- Buttons -->
     <div class="btn-row">
-      <button class="add-btn" onclick="addRow()">+ Add Item</button>
-      <button class="clear-btn" onclick="clearAll()">Clear All</button>
-      <button class="btn-print no-print" onclick="printEstimate()">&#x1F5A8;&#xFE0F; Print</button>
-      <button class="btn-import no-print" onclick="document.getElementById('pdfFileInput').click()">&#x1F4C4; Import PDF</button>
-      <input type="file" id="pdfFileInput" accept=".pdf" style="display:none" onchange="handlePDFImport(this)">
+      <button class="btn add-btn" onclick="addRow()">+ Add item</button>
+      <button class="btn clear-btn" onclick="clearAll()">Clear all</button>
+      <button class="btn btn-print no-print" onclick="printEstimate()">Print</button>
+      <button class="btn btn-import no-print" onclick="document.getElementById('pdfFileInput').click()">Import PDF</button>
+      <input type="file" id="pdfFileInput" accept=".pdf,application/pdf" style="display:none" onchange="handlePDFImport(this)">
     </div>
 
-    <!-- Smart Reducer -->
     <div class="reducer-box">
       <h3>Smart Price Reducer</h3>
       <div class="reducer-row">
-        <span class="reducer-label">Reduce subtotal by $</span>
-        <input class="reducer-input" type="number" id="reduceTarget" placeholder="e.g. 500" min="0" step="0.01">
-        <span class="reducer-label">GMP floor:</span>
-        <input class="reducer-input" type="number" id="gmpFloor" placeholder="10" min="0" max="100" step="1" value="10" style="width:80px">
+        <label class="reducer-label" for="reduceTarget">Reduce subtotal by $</label>
+        <input class="reducer-input" type="number" inputmode="decimal" id="reduceTarget" placeholder="e.g. 500" min="0" step="0.01">
+        <label class="reducer-label" for="gmpFloor">GMP floor</label>
+        <input class="reducer-input" type="number" inputmode="decimal" id="gmpFloor" placeholder="10" min="0" max="95" step="1" value="10" style="width:84px">
         <span class="reducer-label">%</span>
-        <button class="reduce-btn" onclick="smartReduce()">Reduce Prices</button>
-        <button class="undo-btn" onclick="undoReduce()" id="undoBtn" style="display:none">Undo</button>
+        <button class="btn reduce-btn" onclick="smartReduce()">Reduce prices</button>
+        <button class="btn undo-btn" onclick="undoReduce()" id="undoBtn" style="display:none">Undo</button>
       </div>
-      <div class="reducer-msg" id="reducerMsg"></div>
+      <div class="reducer-msg" id="reducerMsg" role="status"></div>
     </div>
 
-    <!-- Summary -->
     <div class="summary-grid">
       <div class="summary-box">
-        <h3>Quote Summary</h3>
+        <h3>Quote summary</h3>
         <div class="sum-row"><span class="sl">Total Retail</span><span class="sv" id="s-totalRetail">$0.00</span></div>
         <div class="sum-row"><span class="sl">Total Cost</span><span class="sv" id="s-totalCost">$0.00</span></div>
         <div class="sum-row"><span class="sl">Total Profit</span><span class="sv" id="s-totalProfit">$0.00</span></div>
-        <div class="sum-row"><span class="sl">Blended GMP</span><span class="sv" id="s-blendedGMP">$0.00</span></div>
-        <div class="sum-row"><span class="sl">Tax (10%)</span><span class="sv" id="s-tax">$0.00</span></div>
-        <div class="sum-row"><span class="sl">Delivery</span><span class="sv"><input type="number" id="deliveryInput" placeholder="0.00" min="0" step="0.01" style="border:1px solid #ddd;border-radius:5px;padding:3px 7px;font-size:13px;width:90px" oninput="updateSummary()"></span></div>
+        <div class="sum-row"><span class="sl">Blended GMP</span><span class="sv" id="s-blendedGMP">0.0%</span></div>
+        <div class="sum-row"><span class="sl">Tax (10.25%)</span><span class="sv" id="s-tax">$0.00</span></div>
+        <div class="sum-row"><label class="sl" for="deliveryInput">Delivery</label><span class="sv"><input type="number" inputmode="decimal" id="deliveryInput" class="delivery-input" placeholder="0.00" min="0" step="0.01" oninput="updateSummary()"></span></div>
         <div class="sum-row highlight"><span class="sl">Due Today</span><span class="sv" id="s-due">$0.00</span></div>
       </div>
       <div class="rebate-box">
@@ -359,23 +278,77 @@
         <div class="sum-row"><span class="sl">Subtotal (Retail)</span><span class="sv" id="r-subtotal">$0.00</span></div>
         <div class="sum-row"><span class="sl">Rebate (11%)</span><span class="sv" id="r-rebate" style="color:#c0392b">$0.00</span></div>
         <div class="sum-row highlight"><span class="sl">After Rebate</span><span class="sv" id="r-after">$0.00</span></div>
-        <div class="sum-row" style="margin-top:8px"><span class="sl" style="font-size:12px;color:#aaa">Rebate applies to retail subtotal only</span></div>
+        <div class="note">Rebate applies to the retail subtotal only.</div>
       </div>
     </div>
 
   </div>
 </div>
+</div>
+
+<!-- In-page confirm dialog (replaces browser pop-ups) -->
+<div class="overlay" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmText">
+  <div class="dialog">
+    <p id="confirmText"></p>
+    <div class="dialog-btns">
+      <button class="btn btn-cancel" id="confirmNo">Cancel</button>
+      <button class="btn btn-ok" id="confirmYes">OK</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
   let rows = [];
   let preReduceSnapshot = null;
 
+  // -- Small helpers --
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  let _toastTimer = null;
+  function showToast(text) {
+    const t = document.getElementById('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+  // askConfirm(message, okLabel, danger) -> Promise<boolean>
+  function askConfirm(message, okLabel, danger) {
+    return new Promise(resolve => {
+      const m = document.getElementById('confirmModal');
+      const yes = document.getElementById('confirmYes');
+      const no = document.getElementById('confirmNo');
+      document.getElementById('confirmText').textContent = message;
+      yes.textContent = okLabel || 'OK';
+      yes.classList.toggle('danger', !!danger);
+      m.classList.add('open');
+      yes.focus();
+      function done(v) {
+        m.classList.remove('open');
+        yes.removeEventListener('click', onYes);
+        no.removeEventListener('click', onNo);
+        document.removeEventListener('keydown', onKey, true);
+        resolve(v);
+      }
+      function onYes() { done(true); }
+      function onNo() { done(false); }
+      function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); done(false); } }
+      yes.addEventListener('click', onYes);
+      no.addEventListener('click', onNo);
+      document.addEventListener('keydown', onKey, true);
+    });
+  }
+
   function fmt(n) {
     if (isNaN(n) || n === null) return '$0.00';
-    return '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const neg = n < 0;
+    const s = '$' + Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return neg ? '-' + s : s;
   }
   function fmtPct(n) {
-    if (isNaN(n) || n === null) return '$0.00';
+    if (isNaN(n) || n === null) return '0.0%';
     return n.toFixed(1) + '%';
   }
 
@@ -383,11 +356,13 @@
     const id = Date.now() + Math.random();
     rows.push({ id, sku, retail, cost, qty, origRetail: retail });
     renderTable();
-    // Focus the new SKU cell
-    setTimeout(() => {
-      const inputs = document.querySelectorAll('.sku-input');
-      if (inputs.length) inputs[inputs.length - 1].focus();
-    }, 50);
+    // Focus the new SKU cell (desktop only, so phones don't pop the keyboard)
+    if (!window.matchMedia || window.matchMedia('(min-width: 681px)').matches) {
+      setTimeout(() => {
+        const inputs = document.querySelectorAll('.sku-input');
+        if (inputs.length) inputs[inputs.length - 1].focus();
+      }, 50);
+    }
   }
 
   function deleteRow(id) {
@@ -438,16 +413,16 @@
       tr.className = cls;
       tr.dataset.id = row.id;
       tr.innerHTML = `
-        <td><input class="input-cell sku-input" type="text" placeholder="SKU" value="${row.sku}" onchange="updateRow(${row.id},'sku',this.value)"></td>
-        <td><input class="input-cell" type="number" placeholder="0.00" value="${row.retail}" min="0" step="0.01" oninput="updateRow(${row.id},'retail',this.value);updateRowCalc(this,${row.id})"></td>
-        <td><input class="input-cell" type="number" placeholder="0.00" value="${row.cost}" min="0" step="0.01" oninput="updateRow(${row.id},'cost',this.value);updateRowCalc(this,${row.id})"></td>
-        <td><input class="input-cell" type="number" placeholder="1" value="${row.qty}" min="0" step="1" oninput="updateRow(${row.id},'qty',this.value);updateRowCalc(this,${row.id})"></td>
-        <td class="calc-cell" id="disc-${row.id}">${fmt(c.discount)}</td>
-        <td class="calc-cell" id="tret-${row.id}">${fmt(c.totalRetail)}</td>
-        <td class="calc-cell" id="tcost-${row.id}">${fmt(c.totalCost)}</td>
-        <td class="calc-cell" id="prof-${row.id}">${fmt(c.profit)}</td>
-        <td class="calc-cell gmp-cell" id="gmp-${row.id}">${fmtPct(c.gmp)}</td>
-        <td><button class="del-btn" onclick="deleteRow(${row.id})">×</button></td>
+        <td class="sku-td" data-l="SKU"><input class="input-cell sku-input" type="text" placeholder="SKU" autocomplete="off" value="${esc(row.sku)}" onchange="updateRow(${row.id},'sku',this.value)" aria-label="SKU"></td>
+        <td data-l="Retail ($)"><input class="input-cell" type="number" inputmode="decimal" placeholder="0.00" value="${esc(row.retail)}" min="0" step="0.01" oninput="updateRow(${row.id},'retail',this.value);updateRowCalc(this,${row.id})" aria-label="Retail"></td>
+        <td data-l="Cost ($)"><input class="input-cell" type="number" inputmode="decimal" placeholder="0.00" value="${esc(row.cost)}" min="0" step="0.01" oninput="updateRow(${row.id},'cost',this.value);updateRowCalc(this,${row.id})" aria-label="Cost"></td>
+        <td data-l="Qty"><input class="input-cell" type="number" inputmode="numeric" placeholder="1" value="${esc(row.qty)}" min="0" step="1" oninput="updateRow(${row.id},'qty',this.value);updateRowCalc(this,${row.id})" aria-label="Quantity"></td>
+        <td class="calc-cell" data-l="Discount" id="disc-${row.id}">${fmt(c.discount)}</td>
+        <td class="calc-cell" data-l="Total retail" id="tret-${row.id}">${fmt(c.totalRetail)}</td>
+        <td class="calc-cell" data-l="Total cost" id="tcost-${row.id}">${fmt(c.totalCost)}</td>
+        <td class="calc-cell" data-l="Profit" id="prof-${row.id}">${fmt(c.profit)}</td>
+        <td class="calc-cell gmp-cell" data-l="GMP" id="gmp-${row.id}">${fmtPct(c.gmp)}</td>
+        <td class="del-td"><button class="del-btn" onclick="deleteRow(${row.id})" aria-label="Remove this item">&times;</button></td>
       `;
       tbody.appendChild(tr);
     });
@@ -487,7 +462,7 @@
       totalProfit += c.profit;
     });
     const blendedGMP = totalRetail > 0 ? (totalProfit / totalRetail) * 100 : 0;
-    const tax = totalRetail * 0.10;
+    const tax = totalRetail * 0.1025;
     const delivery = parseFloat(document.getElementById('deliveryInput').value) || 0;
     const due = totalRetail + tax + delivery;
     const rebate = totalRetail * 0.11;
@@ -500,26 +475,30 @@
     document.getElementById('s-tax').textContent = fmt(tax);
     document.getElementById('s-due').textContent = fmt(due);
     document.getElementById('r-subtotal').textContent = fmt(totalRetail);
-    document.getElementById("r-rebate").textContent = fmt(rebate);
+    document.getElementById('r-rebate').textContent = fmt(rebate);
     document.getElementById('r-after').textContent = fmt(afterRebate);
+  }
+
+  function showReducerMsg(text, isError) {
+    const msg = document.getElementById('reducerMsg');
+    msg.textContent = text;
+    msg.className = 'reducer-msg' + (isError ? ' error' : '');
+    msg.style.display = 'block';
   }
 
   function smartReduce() {
     const target = parseFloat(document.getElementById('reduceTarget').value) || 0;
     const floor = parseFloat(document.getElementById('gmpFloor').value);
     const gmpFloor = isNaN(floor) ? 10 : floor;
-    const msg = document.getElementById('reducerMsg');
 
     if (target <= 0) {
-      msg.textContent = 'Please enter a reduction target greater than $0.';
-      msg.className = 'reducer-msg error';
-      msg.style.display = 'block';
+      showReducerMsg('Enter a reduction amount greater than $0.', true);
       return;
     }
-
-    // Save snapshot for undo
-    preReduceSnapshot = rows.map(r => ({ ...r }));
-    document.getElementById('undoBtn').style.display = 'inline-block';
+    if (gmpFloor < 0 || gmpFloor >= 100) {
+      showReducerMsg('The GMP floor has to be between 0% and 99%.', true);
+      return;
+    }
 
     // Sort eligible items by GMP descending (highest margin = most room to cut)
     let eligible = rows
@@ -536,6 +515,18 @@
         const gmpB = ((parseFloat(b.retail) - parseFloat(b.cost)) / parseFloat(b.retail)) * 100;
         return gmpB - gmpA;
       });
+
+    if (!eligible.length) {
+      showReducerMsg(`No items are above the ${gmpFloor}% GMP floor, so nothing was changed. Items need a retail, cost and quantity.`, true);
+      return;
+    }
+
+    const retailTotal = () => rows.reduce((t, r) => t + calcRow(r).totalRetail, 0);
+    const before = retailTotal();
+
+    // Save snapshot for undo
+    preReduceSnapshot = rows.map(r => ({ ...r }));
+    document.getElementById('undoBtn').style.display = 'inline-flex';
 
     let remaining = target;
     let totalSaved = 0;
@@ -561,15 +552,14 @@
     }
 
     renderTable();
+    // Prices round to the cent, so report what the subtotal actually dropped by
+    const actual = before - retailTotal();
 
     if (totalSaved < target - 0.01) {
-      msg.textContent = `Could only reduce by ${fmt(totalSaved)} $0.00 GMP floor of ${gmpFloor}% reached on all eligible items.`;
-      msg.className = 'reducer-msg error';
+      showReducerMsg(`Could only reduce by ${fmt(actual)}. Every eligible item reached the ${gmpFloor}% GMP floor.`, true);
     } else {
-      msg.textContent = `ÃÂÃÂ¢ÃÂÃÂÃÂÃÂ Reduced subtotal by ${fmt(totalSaved)} across ${itemsAdjusted} item${itemsAdjusted !== 1 ? 's' : ''}. No item fell below ${gmpFloor}% GMP.`;
-      msg.className = 'reducer-msg';
+      showReducerMsg(`Reduced the subtotal by ${fmt(actual)} across ${itemsAdjusted} item${itemsAdjusted !== 1 ? 's' : ''}. No item fell below ${gmpFloor}% GMP.`, false);
     }
-    msg.style.display = 'block';
   }
 
   function undoReduce() {
@@ -578,16 +568,13 @@
       preReduceSnapshot = null;
       renderTable();
       document.getElementById('undoBtn').style.display = 'none';
-      const msg = document.getElementById('reducerMsg');
-      msg.textContent = 'Changes undone.';
-      msg.className = 'reducer-msg';
-      msg.style.display = 'block';
-      setTimeout(() => msg.style.display = 'none', 2000);
+      showReducerMsg('Changes undone.', false);
+      setTimeout(() => { document.getElementById('reducerMsg').style.display = 'none'; }, 2000);
     }
   }
 
-  function clearAll() {
-    if (rows.length > 0 && !confirm('Clear all items?')) return;
+  // Empties the worksheet without asking (used by Clear all and Load)
+  function resetTable() {
     rows = [];
     preReduceSnapshot = null;
     document.getElementById('undoBtn').style.display = 'none';
@@ -595,6 +582,15 @@
     document.getElementById('deliveryInput').value = '';
     document.getElementById('reduceTarget').value = '';
     renderTable();
+  }
+
+  function hasEnteredData() {
+    return rows.some(r => String(r.sku).trim() || String(r.retail).trim() || String(r.cost).trim() || String(r.qty).trim());
+  }
+
+  async function clearAll() {
+    if (hasEnteredData() && !(await askConfirm('Clear all items from this estimate?', 'Clear all', true))) return;
+    resetTable();
   }
 
   // Start with 3 empty rows
@@ -609,7 +605,15 @@
     }
   });
 
-// âââ Save / Load / Print ââââââââââââââââââââââââââââ
+// -- Save / Load / Print --
+function readSaves() {
+  try { return JSON.parse(localStorage.getItem('bidroomSaves') || '{}') || {}; }
+  catch (e) { return {}; }
+}
+function writeSaves(saves) {
+  try { localStorage.setItem('bidroomSaves', JSON.stringify(saves)); return true; }
+  catch (e) { showToast('Could not save on this device (storage is full or blocked).'); return false; }
+}
 function getRowData() {
   const out = [];
   document.querySelectorAll('#tableBody tr').forEach(tr => {
@@ -624,10 +628,11 @@ function getRowData() {
   });
   return out;
 }
-function saveEstimate() {
+async function saveEstimate() {
   const name = document.getElementById('jobName').value.trim();
-  if (!name) { alert('Enter a job / project name first.'); return; }
-  const saves = JSON.parse(localStorage.getItem('bidroomSaves') || '{}');
+  if (!name) { showToast('Enter a job or project name first.'); document.getElementById('jobName').focus(); return; }
+  const saves = readSaves();
+  if (saves[name] && !(await askConfirm('"' + name + '" is already saved. Replace it with this version?', 'Replace'))) return;
   saves[name] = {
     name, rows: getRowData(),
     delivery: document.getElementById('deliveryInput').value,
@@ -635,17 +640,18 @@ function saveEstimate() {
     gmpFloor: document.getElementById('gmpFloor').value,
     savedAt: new Date().toLocaleDateString()
   };
-  localStorage.setItem('bidroomSaves', JSON.stringify(saves));
+  if (!writeSaves(saves)) return;
   updateSavedList();
-  alert('"' + name + '" saved!');
+  document.getElementById('savedList').value = name;
+  showToast('Saved "' + name + '"');
 }
 function loadEstimate(name) {
   if (!name) return;
-  const saves = JSON.parse(localStorage.getItem('bidroomSaves') || '{}');
+  const saves = readSaves();
   const data = saves[name];
   if (!data) return;
-  document.getElementById('jobName').value = data.name;
-  clearAll();
+  resetTable();
+  document.getElementById('jobName').value = data.name || name;
   (data.rows || []).forEach(r => {
     const id = Date.now() + Math.random();
     const origRetail = (r.origRetail !== undefined && r.origRetail !== null) ? r.origRetail : (r.retail || '');
@@ -658,35 +664,38 @@ function loadEstimate(name) {
       origRetail: origRetail
     });
   });
-  renderTable();
-  updateSummary();
-  const del = document.getElementById('deliveryInput');
-  del.value = data.delivery || '0.00'; del.dispatchEvent(new Event('input'));
+  if (!rows.length) { addRow(); }
+  document.getElementById('deliveryInput').value = data.delivery || '';
   document.getElementById('reduceTarget').value = data.reduceTarget || '';
   document.getElementById('gmpFloor').value = data.gmpFloor || '10';
+  renderTable();
+  showToast('Loaded "' + (data.name || name) + '"');
 }
-function deleteSaved() {
+async function deleteSaved() {
   const sel = document.getElementById('savedList');
   const name = sel.value;
-  if (!name) { alert('Select a saved estimate to delete.'); return; }
-  if (!confirm('Delete "' + name + '"?')) return;
-  const saves = JSON.parse(localStorage.getItem('bidroomSaves') || '{}');
+  if (!name) { showToast('Pick a saved estimate to delete first.'); return; }
+  if (!(await askConfirm('Delete the saved estimate "' + name + '"?', 'Delete', true))) return;
+  const saves = readSaves();
   delete saves[name];
-  localStorage.setItem('bidroomSaves', JSON.stringify(saves));
+  if (!writeSaves(saves)) return;
   updateSavedList();
+  showToast('Deleted "' + name + '"');
 }
 function updateSavedList() {
   const sel = document.getElementById('savedList');
   if (!sel) return;
-  const saves = JSON.parse(localStorage.getItem('bidroomSaves') || '{}');
-  sel.innerHTML = '<option value="">&#x1F4C2; Load Saved...</option>';
-  Object.keys(saves).sort().forEach(name => {
+  const current = sel.value;
+  const saves = readSaves();
+  sel.innerHTML = '<option value="">Load saved...</option>';
+  Object.keys(saves).sort((a, b) => a.localeCompare(b)).forEach(name => {
     const opt = document.createElement('option');
-    const d = saves[name];
+    const d = saves[name] || {};
     opt.value = name;
-    opt.textContent = name + (d.savedAt ? '  â ' + d.savedAt : '');
+    opt.textContent = name + (d.savedAt ? ' \u2014 ' + d.savedAt : '');
     sel.appendChild(opt);
   });
+  if (current && saves[current]) sel.value = current;
 }
 function printEstimate() {
   const name = (document.getElementById('jobName').value.trim()) || 'Estimate';
@@ -694,7 +703,7 @@ function printEstimate() {
   disp.textContent = name;
   disp.style.display = 'block';
   window.print();
-  setTimeout(() => { disp.style.display = 'none'; }, 500);
+  setTimeout(() => { disp.style.display = ''; }, 500);
 }
 
 // -- PDF Import --
@@ -705,35 +714,35 @@ async function handlePDFImport(input) {
   if (!file) return;
   input.value = '';
   const btn = document.querySelector('.btn-import');
-  btn.textContent = '⏳ Reading...';
+  btn.textContent = 'Reading...';
   btn.disabled = true;
   try {
     const buf = await file.arrayBuffer();
     _pdfItems = await parseMenardsRaw(buf);
-    if (_pdfItems.length < 2 && window['pdfjs-dist/build/pdf']) {
+    if (_pdfItems.length < 2 && (window.pdfjsLib || window['pdfjs-dist/build/pdf'])) {
       const pdfjsItems = await parseMenardsViaPDFJS(buf);
       const skus = new Set(_pdfItems.map(x => x.sku));
       for (const it of pdfjsItems) if (!skus.has(it.sku)) _pdfItems.push(it);
     }
-    let fmt = '';
+    let kind = '';
     try {
       const bytes = new Uint8Array(buf);
       let snippet = '';
       for (let i = 0; i < Math.min(bytes.length, 30000); i++) snippet += String.fromCharCode(bytes[i]);
-      if (/INVOICE\s*(?:#|NO|NUMBER)|BILL\s*TO/i.test(snippet)) fmt = 'Invoice';
-      else if (/ESTIMATE|QUOTE\s*#/i.test(snippet)) fmt = 'Estimate';
+      if (/INVOICE\s*(?:#|NO|NUMBER)|BILL\s*TO/i.test(snippet)) kind = 'Invoice';
+      else if (/ESTIMATE|QUOTE\s*#/i.test(snippet)) kind = 'Estimate';
     } catch(e) {}
-    const label = fmt || 'Menards PDF';
+    const label = kind || 'Menards PDF';
     const preview = _pdfItems.length > 0
-      ? label + ' — found ' + _pdfItems.length + ' item(s):\n' + _pdfItems.map(x => x.sku + '  x' + x.qty).join('\n')
+      ? label + ' \u2014 found ' + _pdfItems.length + ' item(s):\n' + _pdfItems.map(x => x.sku + '  x' + x.qty).join('\n')
       : 'No SKUs found.\nMake sure this is a Menards estimate or invoice PDF.';
     document.getElementById('pdfRawPreview').textContent = preview;
     renderPDFItems();
     document.getElementById('pdfModal').style.display = 'flex';
   } catch(e) {
-    alert('Could not read PDF: ' + e.message);
+    showToast('Could not read that PDF: ' + e.message);
   } finally {
-    btn.textContent = '📄 Import PDF';
+    btn.textContent = 'Import PDF';
     btn.disabled = false;
   }
 }
@@ -810,7 +819,8 @@ async function parseMenardsRaw(arrayBuffer) {
 
 async function parseMenardsViaPDFJS(arrayBuffer) {
   try {
-    const pdfjsLib = window['pdfjs-dist/build/pdf'];
+    const pdfjsLib = window.pdfjsLib || window['pdfjs-dist/build/pdf'];
+    if (!pdfjsLib) return [];
     pdfjsLib.GlobalWorkerOptions.workerSrc =
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     const pdf = await pdfjsLib.getDocument({data: arrayBuffer}).promise;
@@ -868,26 +878,27 @@ function parseMenardsText(text) {
 function renderPDFItems() {
   const tbody = document.getElementById('pdfItemsBody');
   if (_pdfItems.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="3" style="padding:10px;color:#e55;font-size:13px;">No items detected — check the preview above or add rows manually.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="3" style="padding:10px;color:#c0392b;font-size:14px;">No items detected. Check the preview above or add rows by hand.</td></tr>';
     return;
   }
   tbody.innerHTML = _pdfItems.map((item, i) =>
-    '<tr><td><input style="width:110px" value="' + item.sku + '" onchange="_pdfItems[' + i + '].sku=this.value"></td>' +
-    '<td><input type="number" style="width:65px" value="' + item.qty + '" min="1" onchange="_pdfItems[' + i + '].qty=this.value"></td>' +
-    '<td><button onclick="_pdfItems.splice(' + i + ',1);renderPDFItems()" style="background:none;border:none;color:#e55;cursor:pointer;font-size:15px;">&#x2715;</button></td></tr>'
+    '<tr><td><input style="width:120px" value="' + esc(item.sku) + '" onchange="_pdfItems[' + i + '].sku=this.value" aria-label="SKU"></td>' +
+    '<td><input type="number" inputmode="numeric" style="width:80px" value="' + esc(item.qty) + '" min="1" onchange="_pdfItems[' + i + '].qty=this.value" aria-label="Quantity"></td>' +
+    '<td><button class="pdf-x" onclick="_pdfItems.splice(' + i + ',1);renderPDFItems()" aria-label="Remove">&#x2715;</button></td></tr>'
   ).join('');
 }
 
 function loadPDFItems() {
-  const valid = _pdfItems.filter(it => it.sku.trim());
-  if (!valid.length) { alert('No items to load.'); return; }
+  const valid = _pdfItems.filter(it => String(it.sku).trim());
+  if (!valid.length) { showToast('There are no items to load.'); return; }
   rows = [];
   preReduceSnapshot = null;
   document.getElementById('undoBtn').style.display = 'none';
   document.getElementById('reducerMsg').style.display = 'none';
-  valid.forEach(it => rows.push({ id: Date.now() + Math.random(), sku: it.sku.trim(), retail: '', cost: '', qty: it.qty || '1', origRetail: '' }));
+  valid.forEach(it => rows.push({ id: Date.now() + Math.random(), sku: String(it.sku).trim(), retail: '', cost: '', qty: it.qty || '1', origRetail: '' }));
   renderTable();
   closePDFModal();
+  showToast('Loaded ' + valid.length + ' item' + (valid.length !== 1 ? 's' : '') + '. Add retail and cost next.');
 }
 
 function closePDFModal() {
@@ -895,28 +906,31 @@ function closePDFModal() {
   _pdfItems = [];
 }
 
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && document.getElementById('pdfModal').style.display === 'flex') closePDFModal();
+});
+
 updateSavedList();
 
 </script>
 
 <!-- PDF Import Modal -->
-<div id="pdfModal" class="pdf-modal-overlay" style="display:none">
+<div id="pdfModal" class="pdf-modal-overlay" style="display:none" role="dialog" aria-modal="true">
   <div class="pdf-modal">
-    <h2>&#x1F4C4; Import from PDF</h2>
-    <p class="sub">Detected SKUs and quantities listed below. Edit as needed, then click Load.</p>
+    <h2>Import from PDF</h2>
+    <p class="sub">These SKUs and quantities were found in the PDF. Edit anything that looks off, then load them.</p>
     <div id="pdfRawPreview" class="pdf-raw"></div>
     <table class="pdf-items-table">
       <thead><tr><th>SKU</th><th>Qty</th><th></th></tr></thead>
       <tbody id="pdfItemsBody"></tbody>
     </table>
-    <div style="margin-bottom:14px;">
-      <button onclick="_pdfItems.push({sku:'',qty:'1'}); renderPDFItems();" style="font-size:12px; background:none; border:1px solid #009b3a; color:#009b3a; border-radius:5px; padding:4px 12px; cursor:pointer;">+ Add row</button>
-    </div>
+    <button class="pdf-add" onclick="_pdfItems.push({sku:'',qty:'1'}); renderPDFItems();">+ Add row</button>
     <div class="pdf-modal-btns">
-      <button class="pdf-cancel" onclick="closePDFModal()">Cancel</button>
-      <button class="pdf-load" onclick="loadPDFItems()">Load into Table</button>
+      <button class="btn pdf-cancel" onclick="closePDFModal()">Cancel</button>
+      <button class="btn pdf-load" onclick="loadPDFItems()">Load into table</button>
     </div>
   </div>
 </div>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </body>
 </html>

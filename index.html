@@ -1,140 +1,71 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Menards Tool Boxes</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Segoe UI', sans-serif;
-      background: #0f1117;
-      min-height: 100vh;
-      color: #e8eaf0;
-    }
-    header {
-      background: linear-gradient(135deg, #1a1d2e 0%, #0f1117 100%);
-      border-bottom: 2px solid #f5a623;
-      padding: 32px 24px 28px;
-      text-align: center;
-    }
-    .logo-icon { font-size: 2.4rem; margin-bottom: 8px; display: block; }
-    header h1 {
-      font-size: 2rem;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      color: #ffffff;
-      text-transform: uppercase;
-    }
-    header h1 span { color: #f5a623; }
-    header p {
-      margin-top: 6px;
-      font-size: 0.9rem;
-      color: #888ca0;
-      letter-spacing: 0.05em;
-    }
-    main {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 48px 24px;
-    }
-    .section-label {
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      color: #f5a623;
-      text-transform: uppercase;
-      margin-bottom: 20px;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 20px;
-    }
-    .card {
-      background: #1a1d2e;
-      border: 1px solid #252840;
-      border-radius: 14px;
-      padding: 28px 24px;
-      text-decoration: none;
-      color: inherit;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      transition: all 0.2s ease;
-      position: relative;
-      overflow: hidden;
-    }
-    .card::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 3px;
-      background: var(--accent, #f5a623);
-      opacity: 0;
-      transition: opacity 0.2s;
-    }
-    .card:hover { border-color: var(--accent, #f5a623); transform: translateY(-3px); box-shadow: 0 12px 32px rgba(0,0,0,0.4); }
-    .card:hover::before { opacity: 1; }
-    .card-icon {
-      width: 46px; height: 46px;
-      background: var(--accent-bg, #2a2000);
-      border-radius: 10px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1.4rem;
-    }
-    .card h2 { font-size: 1.05rem; font-weight: 700; color: #ffffff; }
-    .card p { font-size: 0.85rem; color: #888ca0; line-height: 1.5; }
-    .card-arrow {
-      margin-top: auto;
-      padding-top: 14px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--accent, #f5a623);
-      letter-spacing: 0.04em;
-      display: flex; align-items: center; gap: 6px;
-    }
-    .card--bidroom { --accent: #00c896; --accent-bg: #00201a; }
-    .card--calculator { --accent: #4e9bff; --accent-bg: #001a2e; }
-    .card--clearance { --accent: #f5a623; --accent-bg: #2a1800; }
-    footer {
-      text-align: center;
-      padding: 32px 24px;
-      font-size: 0.78rem;
-      color: #444760;
-      border-top: 1px solid #1a1d2e;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Menards Tool Boxes</title>
+<meta name="claude:search" content="A home page that links to five in-store tools: a line-item estimating tool, a quick quote calculator for tax and rebate, roofing and siding material calculators, and a clearance listing tracker. Dark navy cards with one tap to open each tool.">
+<meta name="theme-color" content="#0a1222">
+<style>
+:root{color-scheme:dark;--bg:#0a1222;--surface:#111c33;--surface2:#16233f;--border:#23345a;--ink:#e9eef7;--muted:#9aabc7;--accent:#3b82f6;--accent-ink:#93c5fd}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column;overflow-x:clip}
+header{background:linear-gradient(180deg,#13213f 0%,var(--bg) 100%);border-bottom:1px solid var(--border);padding:40px 20px 32px}
+.wrap{max-width:960px;margin:0 auto;width:100%}
+h1{font-size:clamp(28px,6vw,40px);line-height:1.1;font-weight:800;letter-spacing:-.01em}
+header p{color:var(--muted);margin-top:8px;font-size:15px}
+main{flex:1;padding:28px 20px 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px 20px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:8px;transition:border-color .15s,transform .15s,background .15s;min-height:44px}
+.card:hover{border-color:var(--c);background:var(--surface2);transform:translateY(-2px)}
+.card:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.icon{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);margin-bottom:4px}
+.icon svg{width:24px;height:24px}
+.card h2{font-size:18px;font-weight:700}
+.card p{font-size:14px;color:var(--muted);line-height:1.5}
+.go{margin-top:auto;padding-top:10px;font-size:14px;font-weight:600;color:var(--c)}
+.bid{--c:#22c55e}.calc{--c:#60a5fa}.ray{--c:#a5b4fc}.roof{--c:#fb7a5c}.side{--c:#2dd4bf}
+footer{text-align:center;padding:20px;font-size:13px;color:var(--muted);border-top:1px solid var(--border)}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
+</style>
 </head>
 <body>
-  <header>
-    <span class="logo-icon">🧰</span>
-    <h1>Menards <span>Tool Boxes</span></h1>
-    <p>Internal tools for quoting, estimating &amp; inventory</p>
-  </header>
-  <main>
-    <div class="section-label">Available Tools</div>
-    <div class="grid">
-      <a href="bidroom.html" class="card card--bidroom">
-        <div class="card-icon">📋</div>
-        <h2>Bidroom Estimating Tool</h2>
-        <p>Line-item estimating with GMP tracking, smart price reducer, and 11% rebate panel.</p>
-        <div class="card-arrow">Open Tool &rarr;</div>
-      </a>
-      <a href="calculator.html" class="card card--calculator">
-        <div class="card-icon">🧮</div>
-        <h2>Quote Calculator</h2>
-        <p>Enter subtotal and delivery to calculate tax, rebate, and total due.</p>
-        <div class="card-arrow">Open Tool &rarr;</div>
-      </a>
-      <a href="https://cashtillo.github.io/Clearancelist/" class="card card--clearance">
-        <div class="card-icon">🏷️</div>
-        <h2>Ray's List</h2>
-        <p>Clearance item tracker — scan PDFs, search by SKU, and print bin tags or labels.</p>
-        <div class="card-arrow">Open Tool &rarr;</div>
-      </a>
-    </div>
-  </main>
-  <footer>Menards Tool Boxes &mdash; cashtillo internal tools</footer>
+<header><div class="wrap">
+  <h1>Menards Tool Boxes</h1>
+  <p>Tools for quoting, estimating, roofing, siding and clearance tags</p>
+</div></header>
+<main><div class="wrap grid">
+  <a href="bidroom.html" class="card bid">
+    <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></div>
+    <h2>Bidroom Estimating Tool</h2>
+    <p>Line items with GMP tracking, the smart price reducer, saved jobs and PDF import.</p>
+    <span class="go">Open Bidroom &rarr;</span>
+  </a>
+  <a href="calculator.html" class="card calc">
+    <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2M16 11v4"/></svg></div>
+    <h2>Quote Calculator</h2>
+    <p>Enter a subtotal and delivery to get tax, total due and the 11% rebate.</p>
+    <span class="go">Open calculator &rarr;</span>
+  </a>
+  <a href="roofing.html" class="card roof">
+    <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12 12 4l10 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></div>
+    <h2>Roofing Calculator</h2>
+    <p>Enter each roof facet and pitch to get squares, bundles, starter, ridge cap, underlayment and more.</p>
+    <span class="go">Open roofing calculator &rarr;</span>
+  </a>
+  <a href="siding.html" class="card side">
+    <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 8h18M3 12h18M3 16h18"/></svg></div>
+    <h2>Siding Calculator</h2>
+    <p>Enter each wall and opening to get siding squares, starter, J-channel, corners and more.</p>
+    <span class="go">Open siding calculator &rarr;</span>
+  </a>
+  <a href="Clearancelist/" class="card ray">
+    <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div>
+    <h2>Ray's List</h2>
+    <p>Clearance tracker: search by SKU, scan PDFs and print bin tags or labels.</p>
+    <span class="go">Open Ray's List &rarr;</span>
+  </a>
+</div></main>
+<footer>Menards Tool Boxes</footer>
 </body>
 </html>
