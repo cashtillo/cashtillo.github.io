@@ -6,6 +6,7 @@ In-store tools, served at https://cashtillo.github.io/
 | --- | --- |
 | `/` | Tool Boxes home page |
 | `bidroom/` | Bidroom estimating tool |
+| `bidroom/bidroom-template.xlsx` | Bidroom template spreadsheet (moved from the Nardsulator repo) |
 | `quote/` | Quote calculator (tax 10.25%, 11% rebate) |
 | `roofing/` | Roofing material calculator |
 | `siding/` | Siding material calculator |
