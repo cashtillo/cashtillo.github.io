@@ -1,8 +1,8 @@
 name: Ray's List check (Hodgkins)
 
+# Manual only: Menards doesn't show Ray's List to GitHub's servers, so the daily read now runs as a
+# Claude scheduled task that pushes rays-list/hodgkins.json. This stays for a run by hand.
 on:
-  schedule:
-    - cron: "15 11 * * *"   # every day, 5:15 AM Chicago standard time
   workflow_dispatch: {}      # "Run workflow" button on GitHub
 
 permissions:
