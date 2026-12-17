@@ -88,7 +88,8 @@ async function readListPages(page, extraParam) {
   for (let n = 1; n <= MAX_PAGES; n++) {
     const url = LIST_URL + '?' + [extraParam, n > 1 ? 'page=' + n : ''].filter(Boolean).join('&');
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.waitForSelector('a[href*="b-"][href$=".htm"]', { timeout: 30000 }).catch(() => {});
+    await waitForText(page, /SALE PRICE/, 30000);
+    await page.waitForTimeout(1500);
     const cards = await page.evaluate(() => {
       const seen = {}, res = [];
       document.querySelectorAll('a[href]').forEach(a => {
@@ -113,20 +114,47 @@ async function readListPages(page, extraParam) {
   return [...out.values()];
 }
 
+// What a page looked like, for the log when something goes wrong
+async function describe(page, resp) {
+  let text = '';
+  try { text = (await page.evaluate(() => document.body ? document.body.innerText : '')).replace(/\s+/g, ' ').slice(0, 600); } catch (e) {}
+  let title = '';
+  try { title = await page.title(); } catch (e) {}
+  return `status=${resp ? resp.status() : '?'} url=${page.url()} title="${title}" text="${text}"`;
+}
+// Menards draws most of its pages with script after load, so wait for what we need
+async function waitForText(page, re, ms) {
+  try {
+    await page.waitForFunction(src => new RegExp(src, 'i').test(document.body ? document.body.innerText : ''), re.source, { timeout: ms });
+    return true;
+  } catch (e) { return false; }
+}
 async function setStore(page) {
-  await page.goto(BASE + '/store-details/store.html?store=' + STORE_ID, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  const btn = page.getByRole('button', { name: /make (this )?my store|set as my store|select (this )?store/i }).first();
-  if (await btn.count()) { await btn.click(); await page.waitForTimeout(2000); }
-  await page.goto(LIST_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  const header = await page.evaluate(() => document.body.innerText.slice(0, 3000));
-  if (!/HODGKINS/i.test(header)) throw new Error('could not set the store to Hodgkins');
+  const storeUrl = BASE + '/store-details/store.html?store=' + STORE_ID;
+  let resp = await page.goto(storeUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  console.log('store page: ' + (await describe(page, resp)).slice(0, 200));
+  if (!(await waitForText(page, /HODGKINS/, 30000))) throw new Error('store page never showed Hodgkins: ' + await describe(page, resp));
+  // "Make My Store" for Hodgkins sits in the page heading; the nearby stores' buttons come later
+  const btn = page.getByRole('button', { name: /^make (this )?my store$|set as my store/i }).first();
+  const already = page.getByRole('button', { name: /HODGKINS is My Store/i });
+  if (!(await already.count())) {
+    try { await btn.waitFor({ timeout: 15000 }); await btn.click(); } catch (e) { throw new Error('no Make My Store button: ' + await describe(page, resp)); }
+    await page.waitForTimeout(3000);
+  }
+  resp = await page.goto(LIST_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  if (!(await waitForText(page, /Available In-Store Only \(HODGKINS\)|HODGKINS, IL/, 30000))) {
+    throw new Error('could not set the store to Hodgkins: ' + await describe(page, resp));
+  }
 }
 
 export async function run(outPath) {
   const { chromium } = await import('playwright');
   const prev = fs.existsSync(outPath) ? JSON.parse(fs.readFileSync(outPath, 'utf8')) : null;
-  const browser = await chromium.launch();
-  const page = await (await browser.newContext({ locale: 'en-US', timezoneId: 'America/Chicago' })).newPage();
+  const browser = await chromium.launch({ channel: 'chromium' }); // full browser, not the bare headless shell
+  const context = await browser.newContext({
+    locale: 'en-US', timezoneId: 'America/Chicago', viewport: { width: 1366, height: 900 },
+  });
+  const page = await context.newPage();
   try {
     await setStore(page);
     const raw = await readListPages(page, '');
@@ -138,7 +166,8 @@ export async function run(outPath) {
     for (const c of cards) {
       if (prevById[c.id] && prevById[c.id].sku) continue; // SKU of a listing never changes
       await page.goto(BASE + '/main/' + c.id + '.htm', { waitUntil: 'domcontentloaded', timeout: 60000 });
-      await page.waitForTimeout(1500 + Math.random() * 1500);
+      await waitForText(page, /Sku:/, 20000);
+      await page.waitForTimeout(1000 + Math.random() * 1500);
       details[c.id] = parseDetailText(await page.evaluate(() => document.body.innerText));
     }
     const feed = buildFeed({ cards, bmIds, details, prev, checkedAt: new Date().toISOString() });
