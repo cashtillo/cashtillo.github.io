@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siding calculator</title>
+<meta name="claude:search" content="A phone-friendly vinyl siding material calculator. Enter each wall as a rectangle, a wall with a gable, a gable on its own or a square-foot figure, with its windows, doors and garage doors in inches, plus outside and inside corner counts and heights. It estimates siding squares and boxes by profile (double 4, double 4.5, dutch lap, board and batten), outside corner posts, inside corners, starter strip, J-channel, utility trim, F-channel, window and door trim, house wrap and nails. Each wall gets a drawing to scale with its openings and trim lines, and bars show where the squares and trim come from. A siding takeoff or estimator with the formula behind each number and editable coverage figures.">
+<style>
+:root{color-scheme:dark;
+--bg:light-dark(#f4f6f9,#0b1526);--card:light-dark(#ffffff,#12213a);--ink:light-dark(#0f1c33,#e8eef8);--soft:light-dark(#53627a,#a6b4ca);
+--line:light-dark(#d6dde8,#26385a);--navy:#13284b;--navy2:#1d3a6b;--acc:#e0482d;--accsoft:light-dark(#fde8e3,#3a1d1a);--field:light-dark(#ffffff,#0e1a2f);
+--warn:light-dark(#8a4b00,#ffc58a);--warnbg:light-dark(#fff3e0,#33240f);
+--plane:light-dark(#e4eaf3,#1f3357);--course:light-dark(#b7c4d9,#2f4a78);--icon:light-dark(#1d3a6b,#9fbcf0);
+--glass:light-dark(#d9ecfb,#1d3c5e);--door:light-dark(#f3ece2,#3b3226);
+--c-starter:light-dark(#2563c9,#6aa2ff);--c-j:light-dark(#b86e00,#ffb347);--c-soffit:light-dark(#7c3fc4,#c39bff);--c-out:light-dark(#0e8470,#4fd3b8);--c-in:light-dark(#d23c22,#ff7a5c);--c-lineal:light-dark(#5b6b80,#c9d4e4)}
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:800;letter-spacing:-.01em;line-height:1.05;margin:0}
+h2{font-size:24px;margin:0 0 4px}
+h3{font-size:16px;margin:0 0 8px}
+button,input,select{font:inherit;color:inherit}
+.top{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5;box-shadow:0 2px 10px #0003}
+.top .in{max-width:760px;margin:auto;padding:12px 16px 14px;display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:end}
+.top h1{font-size:34px}
+.top .sub{color:#b9c8e2;font-size:14px;grid-column:1/-1}
+.read{grid-row:1;grid-column:2;text-align:right}
+.read .big{font-size:44px;display:block}
+.read small{color:#b9c8e2;font-size:14px}
+main{max-width:760px;margin:auto;padding:8px 16px 48px}
+section{margin-top:22px}
+.hint{color:var(--soft);font-size:14px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.fhead{display:grid;grid-template-columns:1fr 76px 44px;gap:8px;align-items:end}
+label{display:block;font-size:13px;color:var(--soft);font-weight:500}
+input[type=text],select{width:100%;height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--field)}
+select{padding:0 6px}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:10px 0}
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg label{margin:0;position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:44px;height:100%;padding:4px;font-size:14px;color:var(--ink);text-align:center;border-left:1px solid var(--line);line-height:1.15}
+.seg label:first-child span{border-left:0}
+.seg.three label:nth-child(3n+1) span{border-left:0}
+.seg.three label:nth-child(n+4) span{border-top:1px solid var(--line)}
+.seg input:checked+span{background:var(--navy2);color:#fff;font-weight:600}
+.seg input:focus-visible+span{outline:3px solid var(--acc);outline-offset:-3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{min-height:40px;padding:0 12px;font-size:14px}
+.btn.x{padding:0;width:44px;font-size:22px;line-height:1;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.farea{margin-top:10px}
+details>summary{cursor:pointer;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+.farea summary{font-weight:600;min-height:32px;display:flex;align-items:center;gap:6px}
+.farea summary::after,.mat summary::after{content:"Formula";font-size:12px;font-weight:500;color:var(--soft);border:1px solid var(--line);border-radius:20px;padding:1px 8px;margin-left:auto}
+.f{font-size:14px;color:var(--soft);margin:6px 0 0;overflow-wrap:anywhere}
+.ops{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.ops h3{display:flex;align-items:center;justify-content:space-between}
+.op{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) 40px;gap:6px;align-items:end;margin-bottom:6px}
+.op .btn.x{width:40px}
+.op label{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.op:not(:first-child) label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.mats{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mat{border-top:1px solid var(--line)}
+.mat:first-child{border-top:0}
+.mat summary{display:grid;grid-template-columns:28px auto 1fr auto;gap:2px 12px;align-items:center;padding:10px 12px;min-height:56px}
+.mat .q{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:700;font-size:30px;line-height:1;min-width:2.2ch;text-align:right}
+.mat .l{font-weight:600}
+.mat .u{display:block;font-size:13px;color:var(--soft);font-weight:400}
+.mat[open] summary{background:var(--accsoft)}
+.mat.zero .q,.mat.zero .l{opacity:.55}
+.mat .body{padding:2px 12px 12px}
+.grp{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);padding:10px 12px 4px;border-top:1px solid var(--line);background:var(--bg)}
+.grp:first-child{border-top:0}
+.chk{font-size:14px;margin:8px 0 0;padding-left:10px;border-left:3px solid var(--acc)}
+.tag{font-size:11px;font-weight:600;color:var(--acc);margin-left:4px}
+.msg{border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;background:var(--warnbg);color:var(--warn)}
+.msg:empty{display:none}
+.msg p{margin:0}.msg p+p{margin-top:6px}
+.set .grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.set>summary{font-weight:600;min-height:44px;display:flex;align-items:center}
+.set>summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--soft)}
+.set[open]>summary::after{content:"\2212"}
+.chkbox{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink)}
+.chkbox input{width:22px;height:22px;accent-color:var(--navy2);flex:none}
+.note{font-size:13px;color:var(--soft);margin-top:24px}
+
+.viz{margin:10px 0 4px}
+.viz svg,.guide svg,.swatch svg{width:100%;height:auto;display:block}
+.viz svg{max-height:340px}
+svg text{font:600 12px system-ui,-apple-system,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
+svg text.big{font:700 20px system-ui,-apple-system,sans-serif}
+svg text.dim{fill:var(--soft);font-weight:500}
+svg text.sm{font-size:10px}
+.wf{fill:var(--plane)}.cl{stroke:var(--course);stroke-width:1;fill:none}
+.shp{stroke:light-dark(#1d3a6b,#9fbcf0);stroke-width:2;stroke-linejoin:round;fill:none}
+.ghost .shp{stroke-dasharray:5 4;opacity:.55}
+.win{fill:var(--glass);stroke:var(--soft);stroke-width:1}
+.dr{fill:var(--door);stroke:var(--soft);stroke-width:1}
+.mul{stroke:var(--soft);stroke-width:1;fill:none;opacity:.7}
+.t{stroke-width:3.5;stroke-linecap:round;fill:none}
+.t-starter{stroke:var(--c-starter)}.t-j{stroke:var(--c-j)}.t-soffit{stroke:var(--c-soffit)}.t-lineal{stroke:var(--c-lineal);stroke-width:4.5}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--soft);margin:2px 0 12px}
+.leg i{display:inline-block;width:16px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.guide{margin-bottom:10px}
+.guide .cap,.swatch .cap{font-size:13px;color:var(--soft);margin:4px 0 0;text-align:center}
+.cdot-out{fill:var(--c-out)}.cdot-in{fill:var(--c-in)}
+.hl-outside .cdot-out,.hl-inside .cdot-in{r:9}
+.swatch{margin:4px 0 10px}
+.brk{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.br{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin-top:6px}
+.br .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br .tr{height:14px;background:var(--bg);border-radius:7px;overflow:hidden}
+.br .fl{height:100%;background:var(--navy2);border-radius:7px;display:block}
+.br.w .fl{background:repeating-linear-gradient(135deg,var(--acc) 0 5px,var(--accsoft) 5px 9px)}
+.br.o .fl{background:repeating-linear-gradient(135deg,var(--soft) 0 2px,transparent 2px 6px);opacity:.7}
+.br .v{font-variant-numeric:tabular-nums;color:var(--soft)}
+.brk+.brk h3{margin-top:0}
+.ic{width:28px;height:28px;color:var(--icon);flex:none}
+textarea.copy{width:100%;height:180px;font:14px/1.4 ui-monospace,Menlo,monospace;margin-top:8px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:8px}
+.hide{display:none!important}
+@media(max-width:420px){.top h1{font-size:28px}.read .big{font-size:38px}.seg span{font-size:13px}.op{gap:4px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.75fr) 40px}.op select,.op input{padding:0 5px}}
+@media(prefers-reduced-motion:no-preference){.btn{transition:transform .1s}.btn:active{transform:scale(.97)}}
+.homebar{max-width:760px;margin:auto;padding:6px 16px 0}
+.homebar a{color:#b9c8e2;text-decoration:none;font-size:14px;font-weight:600;padding:8px 10px;margin-left:-10px;border-radius:8px;min-height:44px;display:inline-flex;align-items:center}
+.homebar a:hover,.homebar a:focus-visible{color:#fff;background:#ffffff1a}
+</style>
+<link rel="stylesheet" href="../assets/toolbox.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-squares" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></g></symbol>
+<symbol id="i-boxes" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 9l3-4h14l3 4"/><rect x="2" y="9" width="20" height="10" rx="1"/><path d="M5 12.5h14M5 15.5h14"/></g></symbol>
+<symbol id="i-outside" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 20V8l7-4 7 4v12"/><path d="M12 4v16"/><path d="M9 20V9.6M15 20V9.6"/></g></symbol>
+<symbol id="i-inside" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 4l8 5 8-5"/><path d="M12 9v12"/><path d="M4 4v12l8 5 8-5V4"/></g></symbol>
+<symbol id="i-starter" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="10" width="20" height="5" rx="1"/><path d="M5 13h1M9 13h1M13 13h1M17 13h1"/></g></symbol>
+<symbol id="i-jchannel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 4v12a4 4 0 0 0 8 0v-3"/></g></symbol>
+<symbol id="i-finish" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 6h12v4H9"/><path d="M4 18h16"/></g></symbol>
+<symbol id="i-fchannel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 20V4h10M8 11h8"/></g></symbol>
+<symbol id="i-opentrim" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1"/><rect x="7.5" y="6.5" width="9" height="11"/><path d="M12 6.5v11M7.5 12h9"/></g></symbol>
+<symbol id="i-wrap" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="8" cy="12" r="5"/><circle cx="8" cy="12" r="1.6"/><path d="M8 17h13v-4H12.6"/></g></symbol>
+<symbol id="i-nails" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5h12"/><path d="M12 5v12l-1.5 3M12 17l1.5 3"/><path d="M10.5 20h3"/></g></symbol>
+</defs></svg>
+<nav class="tb-nav" aria-label="Tool Boxes"><div class="tb-in"><a class="tb-home" href="../">Tool Boxes</a><a href="../bidroom/">Bidroom</a><a href="../quote/">Quote</a><a href="../roofing/">Roofing</a><a href="../siding/" aria-current="page">Siding</a><a href="../rays-list/">Ray's List</a></div></nav>
+<header class="top"><div class="in">
+  <h1>Siding calculator</h1>
+  <div class="read"><span class="big" id="rBoxes">0</span><small id="rSub">boxes</small></div>
+  <div class="sub" id="rArea">0 sq ft of siding</div>
+</div></header>
+
+<main>
+<section>
+  <h2>Siding profile</h2>
+  <div class="card">
+    <div class="seg three" role="radiogroup" aria-label="Profile" id="profiles"></div>
+    <div class="swatch" id="swatch"></div>
+    <div class="grid">
+      <div><label for="s_sqftPerBox">Sq ft per box<span class="tag">Check product</span></label><input id="s_sqftPerBox" type="text" inputmode="decimal" data-s="sqftPerBox"></div>
+      <div id="vertBox" class="hide"><label class="chkbox"><input type="checkbox" id="vertical"> Vertical siding</label></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Walls</h2>
+  <p class="hint">Add each wall face. Wall sizes are in feet (12.5 is 12 ft 6 in). Window and door sizes are in inches, like 36 x 60; type 16' for feet.</p>
+  <div class="leg" aria-hidden="true"><span><i style="background:var(--c-starter)"></i>Starter</span><span><i style="background:var(--c-j)"></i>J-channel</span><span><i style="background:var(--c-soffit)"></i>Under soffit</span><span id="legLineal" class="hide"><i style="background:var(--c-lineal)"></i>Lineal trim</span></div>
+  <div id="walls"></div>
+  <div class="row"><button class="btn main" id="addWall" type="button">Add wall</button></div>
+</section>
+
+<section>
+  <h2>Corners</h2>
+  <p class="hint">Count every corner and its height from the bottom of the siding to the top. Add a row for each height.</p>
+  <div class="card">
+    <div class="guide" id="guide">
+      <svg viewBox="0 0 280 170" role="img" aria-label="House from above. Outside corners are where two walls meet pointing out, inside corners are where they meet pointing in.">
+        <path d="M30 20H250V100H160V150H30Z" style="fill:var(--plane)"/><path d="M30 20H250V100H160V150H30Z" class="shp"/>
+        <circle class="cdot-out" cx="30" cy="20" r="6"/><circle class="cdot-out" cx="250" cy="20" r="6"/><circle class="cdot-out" cx="250" cy="100" r="6"/><circle class="cdot-out" cx="160" cy="150" r="6"/><circle class="cdot-out" cx="30" cy="150" r="6"/>
+        <circle class="cdot-in" cx="160" cy="100" r="6"/>
+        <text x="140" y="62" text-anchor="middle" class="dim">From above</text>
+        <text x="258" y="40" style="fill:var(--c-out)">Out</text>
+        <text x="174" y="120" style="fill:var(--c-in)">In</text>
+      </svg>
+      <p class="cap">5 outside corners and 1 inside corner on this L-shaped house.</p>
+    </div>
+    <div id="corners"></div>
+    <div class="row"><button class="btn" id="addCorner" type="button">Add corner row</button></div>
+  </div>
+</section>
+
+<section>
+  <h2>Trim choices</h2>
+  <div class="card">
+    <label>Around windows and doors</label>
+    <div class="seg two" role="radiogroup" aria-label="Opening trim">
+      <label><input type="radio" name="openingTrim" value="j" data-s="openingTrim"><span>J-channel</span></label>
+      <label><input type="radio" name="openingTrim" value="lineal" data-s="openingTrim"><span>Lineal trim</span></label>
+    </div>
+    <label class="chkbox"><input type="checkbox" id="jAtSoffit" data-sb="jAtSoffit"> J-channel along the top of walls under soffits</label>
+    <label class="chkbox"><input type="checkbox" id="soffit" data-sb="soffit"> Job includes soffit (count F-channel)</label>
+    <label class="chkbox"><input type="checkbox" id="soffitOnRakes" data-sb="soffitOnRakes"> Gable rakes have soffit too</label>
+    <div class="grid">
+      <div><label for="x_roofLineFt">Wall meets a lower roof (ft of J)</label><input id="x_roofLineFt" type="text" inputmode="decimal" data-x="roofLineFt" placeholder="0"></div>
+      <div><label for="x_extraJFt">Other J-channel (ft)</label><input id="x_extraJFt" type="text" inputmode="decimal" data-x="extraJFt" placeholder="0"></div>
+    </div>
+    <p class="hint" style="margin:8px 0 0">A lower roof is a porch or garage roof that butts into a wall. Gable rakes and openings are counted from the walls.</p>
+  </div>
+</section>
+
+<section>
+  <h2>House type and waste</h2>
+  <div class="card grid">
+    <div><label for="complexity">House type</label><select id="complexity"></select></div>
+    <div><label for="waste">Waste %</label><input id="waste" type="text" inputmode="decimal"></div>
+  </div>
+</section>
+
+<section>
+  <h2>Materials</h2>
+  <p class="hint">Tap a line to see its formula and what to check on the product.</p>
+  <div class="msg" id="msgs"></div>
+  <div class="brk" id="brk"></div>
+  <div class="brk" id="brkTrim"></div>
+  <div class="mats" id="mats"></div>
+  <div class="row" style="margin-top:12px">
+    <button class="btn main" id="copy" type="button">Copy material list</button>
+    <button class="btn" id="sample" type="button">Load sample house</button>
+    <button class="btn" id="clear" type="button">Clear job</button>
+  </div>
+  <div id="copyOut"></div>
+</section>
+
+<section>
+  <details class="card set" id="setBox">
+    <summary>Coverage settings</summary>
+    <p class="hint">These are common figures, not any one product. Items marked <span class="tag">Check product</span> should be matched to the label of what you quote.</p>
+    <div class="grid" id="settings"></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="resetSet" type="button">Reset coverage to defaults</button></div>
+  </details>
+</section>
+
+<p class="note">No prices. Counts round up to whole boxes, pieces, rolls and pounds. Openings are spread out in the drawings; their sizes are to scale. Your measurements and settings stay on this device.</p>
+</main>
+
+<script src="sidingcalc.js"></script>
+<script>
+{
+const R = window.SidingCalc, D = R.DEFAULTS, $ = id => document.getElementById(id);
+const KEY = 'sidingcalc.v1';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fx = (x, d = 1) => R.fmt(x, d);
+
+const PROFILE_KEYS = [...Object.keys(R.PROFILES), 'custom'];
+const SETTINGS = [
+  ['outsidePostFt','Outside corner post length (ft)',true],
+  ['insidePostFt','Inside corner length (ft)',true],
+  ['starterPieceFt','Starter strip piece (ft)',true],
+  ['jPieceFt','J-channel piece (ft)',true],
+  ['finishPieceFt','Utility trim piece (ft)',true],
+  ['fChannelPieceFt','F-channel piece (ft)',true],
+  ['linealPieceFt','Lineal trim piece (ft)',true],
+  ['lapPct','Extra for laps and cuts %',false],
+  ['wrapSqftPerRoll','House wrap, sq ft per roll',true],
+  ['nailsPerSquare','Nails per square',false],
+  ['nailsPerLb','Nails per pound',true]
+];
+const BOOLS = ['jAtSoffit','soffit','soffitOnRakes'];
+const QUICK = {window: ['36','60'], door: ['36','80'], garage: ["16'","7'"], other: ['12','12']};
+
+let nid = 1;
+const SAMPLE = () => {
+  const o = (type, w, h, qty) => ({id: 100 + nid++, type, w, h, qty});
+  return {
+    walls: [
+      {id: 1, name: 'Front', shape: 'rect', dims: ['40','9'], qty: '1', top: 'soffit', openings: [o('door','36','80','1'), o('window','36','60','3')]},
+      {id: 2, name: 'Back', shape: 'rect', dims: ['40','9'], qty: '1', top: 'soffit', openings: [o('door','72','80','1'), o('window','36','60','2')]},
+      {id: 3, name: 'Gable ends', shape: 'gablewall', dims: ['30','9','7.5'], qty: '2', top: 'none', openings: [o('window','36','60','2')]},
+      {id: 4, name: 'Garage front', shape: 'rect', dims: ['22','9'], qty: '1', top: 'soffit', openings: [o('garage',"16'","7'",'1')]}
+    ],
+    corners: [{id: 5, kind: 'outside', count: '6', height: '9'}, {id: 6, kind: 'inside', count: '2', height: '9'}],
+    extra: {}, complexity: 'simple', waste: '10', settings: {}, nextId: 200, sample: true
+  };
+};
+const BLANK = () => ({walls: [{id: 1, name: '', shape: 'rect', dims: ['',''], qty: '1', top: 'soffit', openings: []}], corners: [{id: 2, kind: 'outside', count: '4', height: ''}], extra: {}, complexity: D.complexity, waste: String(R.WASTE_BY_COMPLEXITY[D.complexity]), settings: {}, nextId: 3});
+
+let S;
+const set = k => S.settings[k] !== undefined && S.settings[k] !== '' ? S.settings[k] : D[k];
+const isTrue = v => v === true || v === 'true';
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+// ---------- drawings ----------
+const inTxt = x => !isFinite(x) ? '?' : (x % 12 === 0 ? x / 12 + "'" : (x >= 96 ? Math.floor(x / 12) + "'" + R.fmt(x % 12, 1) : R.fmt(x, 1)));
+function sizeTxt(w, h) {
+  if (w >= 96 || h >= 96) return inTxt(w).replace(/^(\d+(\.\d+)?)$/, '$1"') + ' x ' + inTxt(h).replace(/^(\d+(\.\d+)?)$/, '$1"');
+  return R.fmt(w, 1) + ' x ' + R.fmt(h, 1);
+}
+
+// Places openings on a wall for the drawing, in feet from the bottom left. Sizes are real; positions are spread evenly.
+function layout(wr) {
+  const width = wr.width || 0, rectH = wr.rectH || 0, gableH = wr.gableH || 0;
+  const items = [];
+  wr.openings.forEach(o => { const n = Math.min(Math.round(isFinite(o.qty) ? o.qty : 0), 30); for (let i = 0; i < n; i++) if (o.wf > 0 && o.hf > 0) items.push(o); });
+  const rows = [[]];
+  const rowW = r => r.reduce((a, o) => a + o.wf + 1, 0);
+  for (const o of items) {
+    if (R.OPENINGS[o.type].ground) { rows[0].push(o); continue; }
+    let k = rows.findIndex(r => rowW(r) + o.wf <= width);
+    if (k < 0) { const maxRows = Math.max(1, Math.floor((rectH + gableH * 0.5) / 9)); k = rows.length < maxRows ? rows.push([]) - 1 : rows.reduce((b, r, i) => rowW(r) < rowW(rows[b]) ? i : b, 0); }
+    rows[k].push(o);
+  }
+  const out = [];
+  rows.forEach((r, k) => {
+    if (!r.length) return;
+    const tot = r.reduce((a, o) => a + o.wf, 0);
+    let gap = (width - tot) / (r.length + 1), x = gap;
+    if (gap < 0.25) { gap = r.length > 1 ? (width - tot) / (r.length - 1) : 0; x = r.length > 1 ? 0 : (width - tot) / 2; }
+    r.forEach(o => {
+      let y;
+      if (R.OPENINGS[o.type].ground) y = 0;
+      else if (rectH <= 0) y = Math.max(0.5, gableH * 0.2);
+      else { const head = Math.min(6.67 + 9 * k, rectH + (k ? gableH * 0.4 : 0) - 0.6); y = Math.max(0.4, head - o.hf); }
+      out.push({o, x, y});
+      x += o.wf + gap;
+    });
+  });
+  return out;
+}
+
+function wallSVG(w, wr, lineal) {
+  const W = 300, P = 30, id = w.id, vertical = last && last.vertical;
+  const shape = wr.shape;
+  if (shape === 'area') {
+    const a = R.parseLength(w.dims[0]);
+    const H = 140, side = 90;
+    const n = wr.openings.reduce((s, o) => s + (isFinite(o.qty) ? o.qty : 0), 0);
+    return `<svg viewBox="0 0 ${W} ${H}" class="${isFinite(a) ? '' : 'ghost'}" role="img" aria-label="Wall area">
+      <rect class="wf" x="${(W - side) / 2}" y="22" width="${side}" height="${side}" rx="3"/>
+      <rect class="shp" x="${(W - side) / 2}" y="22" width="${side}" height="${side}" rx="3"/>
+      <text x="${W / 2}" y="${22 + side / 2 + 4}" text-anchor="middle" class="big">${isFinite(a) ? fx(a, 0) : '?'}</text>
+      <text x="${W / 2}" y="${22 + side / 2 + 22}" text-anchor="middle" class="dim">sq ft</text>
+      ${n ? `<text x="${W / 2}" y="${H - 8}" text-anchor="middle" class="dim">minus ${fx(n, 0)} opening${n === 1 ? '' : 's'}, ${fx(wr.openAreaOne, 0)} sq ft</text>` : ''}
+      ${countBadge(w, W)}<text x="4" y="16" class="dim">${fx(wr.net, 0)} sq ft</text></svg>`;
+  }
+  let ghost = false;
+  const width = wr.dims[0] > 0 ? wr.dims[0] : (ghost = true, 30);
+  let rectH = shape === 'gable' ? 0 : (wr.dims[1] > 0 ? wr.dims[1] : (ghost = true, 9));
+  let gableH = shape === 'gablewall' ? (wr.dims[2] > 0 ? wr.dims[2] : 0) : shape === 'gable' ? (wr.dims[1] > 0 ? wr.dims[1] : (ghost = true, 7)) : 0;
+  const T = rectH + gableH || 1;
+  const s = Math.min((W - 2 * P) / width, 170 / T);
+  const H = Math.round(T * s + P + 34);
+  const x0 = (W - width * s) / 2, yb = H - 34, X = f => x0 + f * s, Y = f => yb - f * s;
+  const outline = `M${X(0)} ${Y(0)}H${X(width)}V${Y(rectH)}${gableH ? `L${X(width / 2)} ${Y(rectH + gableH)}L${X(0)} ${Y(rectH)}` : `H${X(0)}`}Z`;
+  // siding courses to scale when they are big enough to see
+  const prof = R.PROFILES[set('profile')];
+  const expFt = (prof ? prof.exposure : 8) / 12 / (vertical ? 1 : 2);
+  let step = expFt * s; if (step < 4) step = Math.ceil(4 / step) * step;
+  const pat = vertical
+    ? `<pattern id="cp${id}" width="${step * 2}" height="10" patternUnits="userSpaceOnUse" x="${x0}"><rect width="${step * 2}" height="10" class="wf"/><path d="M0.5 0V10M${step * 2 - 1} 0V10" class="cl"/><rect x="${step * 2 - 3}" width="3" height="10" style="fill:var(--course);opacity:.5"/></pattern>`
+    : `<pattern id="cp${id}" width="10" height="${step}" patternUnits="userSpaceOnUse" y="${yb}"><rect width="10" height="${step}" class="wf"/><path d="M0 ${step - 0.5}H10" class="cl"/></pattern>`;
+  // openings
+  const placed = layout({width, rectH, gableH, openings: wr.openings});
+  let ops = '', jl = '';
+  placed.forEach(({o, x, y}) => {
+    const ox = X(x), oy = Y(y + o.hf), ow = o.wf * s, oh = o.hf * s;
+    const t = o.type;
+    if (t === 'window' || t === 'other') {
+      ops += `<rect class="win" x="${ox}" y="${oy}" width="${ow}" height="${oh}"/>` + (t === 'window' && ow > 8 ? `<path class="mul" d="M${ox + ow / 2} ${oy}V${oy + oh}M${ox} ${oy + oh / 2}H${ox + ow}"/>` : '');
+      jl += `M${ox} ${oy}H${ox + ow}V${oy + oh}H${ox}Z`;
+    } else {
+      ops += `<rect class="dr" x="${ox}" y="${oy}" width="${ow}" height="${oh}"/>`;
+      if (t === 'garage') { for (let i = 1; i < 4; i++) ops += `<path class="mul" d="M${ox} ${oy + oh * i / 4}H${ox + ow}"/>`; }
+      else if (ow > 10) ops += `<circle cx="${ox + ow * 0.82}" cy="${oy + oh * 0.55}" r="1.6" style="fill:var(--soft)"/>`;
+      jl += `M${ox} ${oy + oh}V${oy}H${ox + ow}V${oy + oh}`;
+    }
+  });
+  // one size label per distinct opening, beside its first copy
+  const seen = new Set(); let labels = '';
+  placed.forEach(({o, x, y}) => {
+    if (seen.has(o)) return; seen.add(o);
+    const ow = o.wf * s, oh = o.hf * s, cx = X(x) + ow / 2;
+    const txt = sizeTxt(o.w, o.h);
+    const fits = ow > txt.length * 5.6 + 4 && oh > 16;
+    labels += fits ? `<text x="${cx}" y="${Y(y + o.hf / 2) + 4}" text-anchor="middle" class="sm">${esc(txt)}</text>`
+      : `<text x="${cx}" y="${Y(y + o.hf) - 4}" text-anchor="middle" class="sm">${esc(txt)}</text>`;
+  });
+  // trim lines
+  let starter = '';
+  if (shape !== 'gable') {
+    const doors = placed.filter(p => R.OPENINGS[p.o.type].ground).sort((a, b) => a.x - b.x);
+    let from = 0; const segs = [];
+    doors.forEach(p => { if (p.x > from) segs.push([from, p.x]); from = Math.max(from, p.x + p.o.wf); });
+    if (from < width) segs.push([from, width]);
+    starter = `<path class="t ${vertical ? 't-j' : 't-starter'}" d="${segs.map(([a, b]) => `M${X(a)} ${Y(0) - 1}H${X(b)}`).join('')}"/>`;
+  }
+  const top = (w.top === 'soffit' && shape === 'rect') ? `<path class="t t-soffit" d="M${X(0)} ${Y(rectH)}H${X(width)}"/>` : '';
+  const rakes = gableH ? `<path class="t t-j" d="M${X(0)} ${Y(rectH)}L${X(width / 2)} ${Y(rectH + gableH)}L${X(width)} ${Y(rectH)}"/>` : '';
+  const ojl = jl ? `<path class="t ${lineal ? 't-lineal' : 't-j'}" style="stroke-width:${lineal ? 3.5 : 2.5}" d="${jl}"/>` : '';
+  const dimW = `<text x="${W / 2}" y="${yb + 20}" text-anchor="middle">${ghost && !(wr.dims[0] > 0) ? '?' : fx(width) + ' ft'}</text>`;
+  const dimH = rectH ? `<text x="${X(0) - 5}" y="${Y(rectH / 2) + 4}" text-anchor="end">${fx(rectH)} ft</text>` : '';
+  const dimG = gableH ? `<text x="${X(width / 2)}" y="${Y(rectH + gableH) - 6}" text-anchor="middle" class="dim">${fx(gableH)} ft gable</text>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}" class="${ghost ? 'ghost' : ''}" role="img" aria-label="Wall drawing, ${fx(width)} ft wide, with ${placed.length} openings">
+    <defs>${pat}</defs><path d="${outline}" fill="url(#cp${id})"/>${ops}<path class="shp" d="${outline}"/>${starter}${top}${rakes}${ojl}${labels}${dimW}${dimH}${dimG}
+    ${countBadge(w, W)}<text x="4" y="16" class="dim">${fx(wr.net, 0)} sq ft</text></svg>`;
+}
+function countBadge(w, W) { const q = R.parseLength(w.qty); return isFinite(q) && q !== 1 ? `<text x="${W - 4}" y="18" text-anchor="end" class="big">x${fx(q)}</text>` : ''; }
+
+function swatchSVG() {
+  const k = set('profile'), p = R.PROFILES[k], W = 300, H = 92, vert = p ? p.vertical : isTrue(set('vertical'));
+  let body = '';
+  if (vert) {
+    for (let x = 0; x < W; x += 40) body += `<rect x="${x}" y="8" width="40" height="62" class="wf"/><rect x="${x + 34}" y="8" width="8" height="62" style="fill:var(--course)"/><path d="M${x + 34} 8V70" class="cl"/>`;
+    body += `<text x="${W / 2}" y="86" text-anchor="middle" class="dim">${p ? esc(p.note) : 'Vertical panels'}</text>`;
+  } else {
+    const dutch = k === 'dl4' || k === 'dl45', course = 62 / (p ? 4 : 4);
+    for (let i = 0; i < 4; i++) {
+      const y = 8 + i * course;
+      body += `<rect x="0" y="${y}" width="${W}" height="${course}" class="wf"/>`;
+      body += dutch ? `<rect x="0" y="${y}" width="${W}" height="${course * 0.32}" style="fill:var(--course);opacity:.6"/>` : `<rect x="0" y="${y + course - 3}" width="${W}" height="3" style="fill:var(--course)"/>`;
+      body += `<path d="M0 ${y + course - 0.5}H${W}" class="cl"/>`;
+    }
+    const bx = W - 24, y1 = 8, y2 = 8 + course * 2;
+    body += `<path d="M${bx - 5} ${y1 + 1}H${bx + 5}M${bx} ${y1 + 1}V${y2 - 1}M${bx - 5} ${y2 - 1}H${bx + 5}" style="stroke:var(--c-j);stroke-width:2;fill:none"/>`;
+    body += `<text x="${bx - 10}" y="${(y1 + y2) / 2 + 4}" text-anchor="end">${p ? 'one panel, ' + p.exposure + ' in' : 'one panel'}</text>`;
+    body += `<text x="${W / 2}" y="86" text-anchor="middle" class="dim">${p ? esc(p.note) : 'Custom profile'}</text>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Profile face">${body}</svg>`;
+}
+
+function bars(title, rows, max, unit) {
+  if (!rows.length || !max) return `<h3>${title}</h3><p class="hint" style="margin:0">Enter a wall to see this.</p>`;
+  return `<h3>${title}</h3>` + rows.map(([name, v, cls, sign]) => `<div class="br${cls ? ' ' + cls : ''}"><span class="nm">${esc(name)}</span><span class="tr"><span class="fl" style="width:${Math.max(1, v / max * 100).toFixed(1)}%"></span></span><span class="v">${sign || ''}${fx(v, 0)} ${unit}</span></div>`).join('');
+}
+function breakdownHTML(r) {
+  if (!r.grossArea) return bars('Where the squares come from', [], 0);
+  const gross = r.netArea * (1 + r.wastePct / 100);
+  const rows = S.walls.map((w, i) => [w.name || 'Wall ' + (i + 1), r.walls[i].net]);
+  if (r.openArea) rows.push(['Openings taken out', r.openArea, 'o', '-']);
+  rows.push([`Waste ${fx(r.wastePct)}%`, gross - r.netArea, 'w', '+']);
+  return bars('Where the squares come from', rows, Math.max(gross, r.grossArea), 'sq ft');
+}
+function trimHTML(r) {
+  const cornerLf = cornerFeet();
+  const rows = [['J-channel', r.jLf], ['Starter', r.starterLf], ['Utility trim', r.finishLf], ['F-channel', r.fLf], ['Lineal trim', r.linealLf], ['Outside corners', cornerLf.out], ['Inside corners', cornerLf.in]].filter(x => x[1] > 0);
+  return bars('Trim by length (with laps)', rows, Math.max(0, ...rows.map(x => x[1])), 'ft');
+}
+function cornerFeet() {
+  let o = 0, n = 0;
+  S.corners.forEach(c => { const k = R.parseLength(c.count), h = R.parseLength(c.height); if (isFinite(k) && isFinite(h) && k > 0 && h > 0) { if (c.kind === 'inside') n += k * h; else o += k * h; } });
+  return {out: o, in: n};
+}
+
+// ---------- cards ----------
+function openingHTML(w, o) {
+  const types = Object.entries(R.OPENINGS).map(([k, v]) => `<option value="${k}"${k === o.type ? ' selected' : ''}>${v.label}</option>`).join('');
+  return `<div class="op" id="op${o.id}">
+    <div><label for="ot${o.id}">Type</label><select id="ot${o.id}" data-o="${o.id}" data-w="${w.id}" data-k="type">${types}</select></div>
+    <div><label for="ow${o.id}">Width (in)</label><input id="ow${o.id}" type="text" inputmode="decimal" data-o="${o.id}" data-w="${w.id}" data-k="w" value="${esc(o.w ?? '')}" aria-label="Width in inches"></div>
+    <div><label for="oh${o.id}">Height (in)</label><input id="oh${o.id}" type="text" inputmode="decimal" data-o="${o.id}" data-w="${w.id}" data-k="h" value="${esc(o.h ?? '')}" aria-label="Height in inches"></div>
+    <div><label for="oq${o.id}">Count</label><input id="oq${o.id}" type="text" inputmode="decimal" data-o="${o.id}" data-w="${w.id}" data-k="qty" value="${esc(o.qty ?? '1')}" aria-label="Count"></div>
+    <button class="btn x" type="button" data-delop="${o.id}" data-w="${w.id}" aria-label="Remove opening">&times;</button>
+  </div>`;
+}
+function wallHTML(w, i) {
+  const sh = R.SHAPES[w.shape] || R.SHAPES.rect;
+  const shapes = Object.entries(R.SHAPES).map(([k, v]) =>
+    `<label><input type="radio" name="shape${w.id}" value="${k}" data-w="${w.id}" data-k="shape"${k === w.shape ? ' checked' : ''}><span>${v.label}</span></label>`).join('');
+  const dims = sh.dims.map((d, j) =>
+    `<div><label for="d${w.id}_${j}">${d}${w.shape === 'area' && j === 0 ? '' : ' (ft)'}${sh.optional && sh.optional.includes(j) ? ', optional' : ''}</label><input id="d${w.id}_${j}" type="text" inputmode="decimal" data-w="${w.id}" data-k="dim" data-j="${j}" value="${esc(w.dims[j] ?? '')}"></div>`).join('');
+  const hint = {gablewall: 'A gable end: the wall up to the eave, plus the triangle above it. Gable height is from the eave line to the peak.', gable: 'A gable triangle on its own, over a wall you entered separately.', area: 'A square-foot figure. Bottom length is for starter strip.', rect: ''}[w.shape] || '';
+  const showTop = w.shape === 'rect' || w.shape === 'area';
+  return `<div class="card" id="wc${w.id}">
+    <div class="fhead">
+      <div><label for="n${w.id}">Wall ${i + 1}</label><input id="n${w.id}" type="text" data-w="${w.id}" data-k="name" placeholder="Name (optional)" value="${esc(w.name || '')}"></div>
+      <div><label for="q${w.id}">Count</label><input id="q${w.id}" type="text" inputmode="decimal" data-w="${w.id}" data-k="qty" value="${esc(w.qty ?? '1')}"></div>
+      <button class="btn x" type="button" data-del="${w.id}" aria-label="Remove wall ${i + 1}">&times;</button>
+    </div>
+    <div class="seg" role="radiogroup" aria-label="Shape">${shapes}</div>
+    ${hint ? `<p class="hint">${hint}</p>` : ''}
+    <div class="grid">${dims}</div>
+    ${showTop ? `<div class="seg two" role="radiogroup" aria-label="Top of wall">
+      <label><input type="radio" name="top${w.id}" value="soffit" data-w="${w.id}" data-k="top"${w.top === 'soffit' ? ' checked' : ''}><span>Top meets a soffit</span></label>
+      <label><input type="radio" name="top${w.id}" value="none" data-w="${w.id}" data-k="top"${w.top !== 'soffit' ? ' checked' : ''}><span>No soffit on top</span></label>
+    </div>` : ''}
+    <div class="ops">
+      <h3>Windows and doors <span class="hint" style="margin:0;font-weight:400">${w.qty && String(w.qty) !== '1' ? 'per wall' : ''}</span></h3>
+      <div id="ol${w.id}">${w.openings.map(o => openingHTML(w, o)).join('')}</div>
+      <div class="row">${Object.entries(R.OPENINGS).map(([k, v]) => `<button class="btn sm" type="button" data-addop="${k}" data-w="${w.id}">+ ${v.label}</button>`).join('')}</div>
+    </div>
+    <div class="viz" id="v${w.id}"></div>
+    <details class="farea"><summary id="wa${w.id}"></summary><p class="f" id="wf${w.id}"></p></details>
+  </div>`;
+}
+function cornerHTML(c) {
+  return `<div class="card" style="background:var(--bg)" id="cc${c.id}">
+    <div class="seg two" role="radiogroup" aria-label="Corner type" style="margin-top:0">
+      <label><input type="radio" name="ck${c.id}" value="outside" data-c="${c.id}" data-k="kind"${c.kind !== 'inside' ? ' checked' : ''}><span><span class="dot" style="background:var(--c-out)"></span>Outside</span></label>
+      <label><input type="radio" name="ck${c.id}" value="inside" data-c="${c.id}" data-k="kind"${c.kind === 'inside' ? ' checked' : ''}><span><span class="dot" style="background:var(--c-in)"></span>Inside</span></label>
+    </div>
+    <div class="fhead" style="grid-template-columns:1fr 1fr 44px">
+      <div><label for="cn${c.id}">How many</label><input id="cn${c.id}" type="text" inputmode="decimal" data-c="${c.id}" data-k="count" value="${esc(c.count ?? '')}"></div>
+      <div><label for="ch${c.id}">Height (ft)</label><input id="ch${c.id}" type="text" inputmode="decimal" data-c="${c.id}" data-k="height" value="${esc(c.height ?? '')}"></div>
+      <button class="btn x" type="button" data-delc="${c.id}" aria-label="Remove corner row">&times;</button>
+    </div>
+  </div>`;
+}
+function renderWalls() { $('walls').innerHTML = S.walls.map(wallHTML).join(''); }
+function renderCorners() { $('corners').innerHTML = S.corners.map(cornerHTML).join(''); }
+
+function renderStatic() {
+  $('profiles').innerHTML = PROFILE_KEYS.map(k => `<label><input type="radio" name="profile" value="${k}" data-s="profile"><span>${k === 'custom' ? 'Custom' : esc(R.PROFILES[k].label)}</span></label>`).join('');
+  $('complexity').innerHTML = Object.entries(R.COMPLEXITY_LABELS).map(([k, v]) => `<option value="${k}">${v} (${R.WASTE_BY_COMPLEXITY[k]}%)</option>`).join('');
+  $('settings').innerHTML = SETTINGS.map(([k, l, chk]) => `<div><label for="s_${k}">${l}${chk ? '<span class="tag">Check product</span>' : ''}</label><input id="s_${k}" type="text" inputmode="decimal" data-s="${k}" placeholder="${D[k]}"></div>`).join('')
+    + `<div style="grid-column:1/-1"><label>House wrap roll</label><div class="row"><button class="btn" type="button" data-wrap="1350">9 x 150 ft</button><button class="btn" type="button" data-wrap="900">9 x 100 ft</button></div></div>`;
+}
+function fillFields() {
+  $('complexity').value = S.complexity;
+  $('waste').value = S.waste ?? '';
+  document.querySelectorAll('input[name=profile]').forEach(r => r.checked = r.value === String(set('profile')));
+  document.querySelectorAll('input[name=openingTrim]').forEach(r => r.checked = r.value === String(set('openingTrim')));
+  $('s_sqftPerBox').value = S.settings.sqftPerBox ?? '';
+  $('s_sqftPerBox').placeholder = String(R.PROFILES[set('profile')]?.sqftPerBox ?? D.sqftPerBox);
+  $('vertical').checked = isTrue(S.settings.vertical);
+  BOOLS.forEach(k => $(k).checked = isTrue(set(k)));
+  SETTINGS.forEach(([k]) => $('s_' + k).value = S.settings[k] ?? '');
+  $('x_roofLineFt').value = S.extra.roofLineFt ?? '';
+  $('x_extraJFt').value = S.extra.extraJFt ?? '';
+}
+
+function input() {
+  const settings = {};
+  for (const k of Object.keys(D)) settings[k] = set(k);
+  if (!S.settings.sqftPerBox && R.PROFILES[settings.profile]) settings.sqftPerBox = R.PROFILES[settings.profile].sqftPerBox;
+  settings.vertical = isTrue(S.settings.vertical);
+  settings.complexity = S.complexity;
+  return {
+    walls: S.walls.map(w => ({shape: w.shape, dims: w.dims, qty: w.qty, top: w.top, openings: w.openings.map(o => ({type: o.type, w: o.w, h: o.h, qty: o.qty}))})),
+    corners: S.corners.map(c => ({kind: c.kind, count: c.count, height: c.height})),
+    extra: S.extra, wastePct: S.waste, settings
+  };
+}
+
+let last;
+function update() {
+  const r = last = R.compute(input());
+  const lineal = set('openingTrim') === 'lineal';
+  r.walls.forEach((wr, i) => {
+    const w = S.walls[i], id = w.id;
+    const a = $('wa' + id), f = $('wf' + id), v = $('v' + id);
+    if (a) a.textContent = R.fmt(wr.net) + ' sq ft of siding';
+    if (f) f.textContent = wr.formula;
+    if (v) v.innerHTML = wallSVG(w, wr, lineal);
+  });
+  $('legLineal').classList.toggle('hide', !lineal);
+  $('swatch').innerHTML = swatchSVG();
+  $('vertBox').classList.toggle('hide', set('profile') !== 'custom');
+  $('brk').innerHTML = breakdownHTML(r);
+  $('brkTrim').innerHTML = trimHTML(r);
+  $('rBoxes').textContent = r.boxes;
+  $('rSub').textContent = r.boxes === 1 ? 'box' : 'boxes';
+  $('rArea').textContent = `${R.fmt(r.squaresGross)} squares: ${R.fmt(r.netArea, 0)} sq ft of siding plus ${R.fmt(r.wastePct)}% waste`;
+  const open = new Set([...document.querySelectorAll('.mat[open]')].map(d => d.dataset.key));
+  const groups = {siding: 'Siding', trim: 'Corners and trim', other: 'Wrap and nails'};
+  let g = '', html = '';
+  for (const it of r.items) {
+    if (it.group !== g) { g = it.group; html += `<div class="grp">${groups[g]}</div>`; }
+    html += `<details class="mat${it.qty ? '' : ' zero'}" data-key="${it.key}"${open.has(it.key) ? ' open' : ''}>
+    <summary><svg class="ic" aria-hidden="true"><use href="#i-${it.key}"/></svg><span class="q">${esc(it.key === 'squares' ? R.fmt(it.qty) : R.fmt(it.qty, 0))}</span><span class="l">${esc(it.label)}<span class="u">${esc(it.unit)}${it.extra ? ', ' + esc(it.extra) : ''}</span></span></summary>
+    <div class="body"><p class="f">${esc(it.formula)}</p><p class="chk">${esc(it.check)}</p></div></details>`;
+  }
+  $('mats').innerHTML = html;
+  $('msgs').innerHTML = [...(S.sample ? ['Sample house loaded. Replace it with your measurements, or clear the job.'] : []), ...r.errors, ...r.warnings].map(m => `<p>${esc(m)}</p>`).join('');
+  save();
+}
+
+const findW = id => S.walls.find(w => String(w.id) === String(id));
+const findC = id => S.corners.find(c => String(c.id) === String(id));
+
+function onField(e) {
+  const t = e.target, d = t.dataset;
+  if (d.o) {
+    const w = findW(d.w), o = w && w.openings.find(x => String(x.id) === d.o); if (!o) return;
+    o[d.k] = t.value; S.sample = false;
+  } else if (d.w) {
+    const w = findW(d.w); if (!w) return;
+    if (d.k === 'dim') w.dims[d.j] = t.value;
+    else if (d.k === 'shape') {
+      if (!t.checked) return;
+      const old = w.shape; w.shape = t.value;
+      const n = R.SHAPES[w.shape].dims.length;
+      if (w.shape === 'area' || old === 'area') w.dims = Array(n).fill('');
+      else if (w.shape === 'gable') w.dims = [w.dims[0] ?? '', old === 'gablewall' ? (w.dims[2] ?? '') : ''];
+      else if (old === 'gable') w.dims = [w.dims[0] ?? '', '', w.shape === 'gablewall' ? (w.dims[1] ?? '') : ''].slice(0, n);
+      else w.dims = Array.from({length: n}, (_, j) => w.dims[j] ?? '');
+      if (w.shape !== 'rect' && w.shape !== 'area') w.top = 'none';
+      renderWalls();
+    }
+    else if (d.k === 'top') { if (t.checked) w.top = t.value; }
+    else { w[d.k] = t.value; if (d.k === 'qty') { const h = document.querySelector(`#wc${w.id} .ops h3 .hint`); if (h) h.textContent = t.value && t.value !== '1' ? 'per wall' : ''; } }
+    S.sample = false;
+  } else if (d.c) {
+    const c = findC(d.c); if (!c) return;
+    if (d.k === 'kind') { if (t.checked) c.kind = t.value; } else c[d.k] = t.value;
+    S.sample = false;
+  } else if (d.x) S.extra[d.x] = t.value;
+  else if (d.sb) S.settings[d.sb] = t.checked;
+  else if (d.s === 'profile') { if (!t.checked) return; S.settings.profile = t.value; if (t.value !== 'custom') delete S.settings.sqftPerBox; fillFields(); }
+  else if (d.s === 'openingTrim') { if (t.checked) S.settings.openingTrim = t.value; }
+  else if (d.s) S.settings[d.s] = t.value;
+  else if (t.id === 'vertical') S.settings.vertical = t.checked;
+  else if (t.id === 'complexity') { S.complexity = t.value; S.waste = String(R.WASTE_BY_COMPLEXITY[t.value]); $('waste').value = S.waste; }
+  else if (t.id === 'waste') S.waste = t.value;
+  else return;
+  update();
+}
+document.addEventListener('input', e => { if (e.target.type === 'text') onField(e); });
+document.addEventListener('change', e => { if (e.target.type === 'radio' || e.target.tagName === 'SELECT' || e.target.type === 'checkbox') onField(e); });
+
+const guideSvg = () => $('guide').querySelector('svg');
+document.addEventListener('focusin', e => { const c = e.target.dataset && e.target.dataset.c && findC(e.target.dataset.c); if (c) guideSvg().setAttribute('class', 'hl-' + (c.kind === 'inside' ? 'inside' : 'outside')); });
+document.addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.c) guideSvg().removeAttribute('class'); });
+
+let clearArmed = 0;
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const d = t.dataset;
+  if (d.del) { S.walls = S.walls.filter(w => String(w.id) !== d.del); renderWalls(); update(); return; }
+  if (d.delop) { const w = findW(d.w); if (w) w.openings = w.openings.filter(o => String(o.id) !== d.delop); renderWalls(); update(); return; }
+  if (d.addop) {
+    const w = findW(d.w); if (!w) return;
+    const [ow, oh] = QUICK[d.addop]; const id = S.nextId++;
+    w.openings.push({id, type: d.addop, w: ow, h: oh, qty: '1'}); S.sample = false;
+    renderWalls(); update(); $('ow' + id).focus(); return;
+  }
+  if (d.delc) { S.corners = S.corners.filter(c => String(c.id) !== d.delc); renderCorners(); update(); return; }
+  if (d.wrap) { S.settings.wrapSqftPerRoll = d.wrap; $('s_wrapSqftPerRoll').value = d.wrap; update(); return; }
+  if (t.id === 'addWall') {
+    const prev = S.walls[S.walls.length - 1], id = S.nextId++;
+    S.walls.push({id, name: '', shape: 'rect', dims: ['', prev && prev.shape !== 'area' && prev.shape !== 'gable' ? (prev.dims[1] ?? '') : ''], qty: '1', top: 'soffit', openings: []});
+    renderWalls(); update(); $('d' + id + '_0').focus(); return;
+  }
+  if (t.id === 'addCorner') { const id = S.nextId++; S.corners.push({id, kind: 'outside', count: '', height: ''}); renderCorners(); update(); $('cn' + id).focus(); return; }
+  if (t.id === 'sample') { S = SAMPLE(); renderWalls(); renderCorners(); fillFields(); update(); return; }
+  if (t.id === 'clear') {
+    if (Date.now() - clearArmed < 4000) {
+      const keep = S.settings; S = BLANK(); S.settings = keep;
+      renderWalls(); renderCorners(); fillFields(); update(); t.textContent = 'Clear job'; clearArmed = 0;
+    } else { clearArmed = Date.now(); t.textContent = 'Tap again to clear'; setTimeout(() => { t.textContent = 'Clear job'; }, 4000); }
+    return;
+  }
+  if (t.id === 'resetSet') { const p = S.settings.profile; S.settings = p ? {profile: p} : {}; fillFields(); update(); return; }
+  if (t.id === 'copy') {
+    const r = last, prof = R.PROFILES[set('profile')];
+    const lines = [`Siding: ${prof ? prof.label : 'custom profile'}, ${R.fmt(r.netArea)} sq ft after openings, ${R.fmt(r.wastePct)}% waste, ${R.fmt(r.squaresGross)} squares`]
+      .concat(S.walls.map((w, i) => `  ${w.name || 'Wall ' + (i + 1)}: ${R.fmt(r.walls[i].net)} sq ft`))
+      .concat(r.items.filter(it => it.key !== 'squares' && it.qty > 0).map(it => `${it.label}: ${R.fmt(it.qty, 0)} ${it.unit}${it.extra ? ' (' + it.extra + ')' : ''}`));
+    const text = lines.join('\n');
+    const show = () => { $('copyOut').innerHTML = '<p class="hint">Copying is blocked here, so select and copy this text:</p><textarea class="copy" readonly></textarea>'; const ta = $('copyOut').querySelector('textarea'); ta.value = text; ta.select(); };
+    try { navigator.clipboard.writeText(text).then(() => { t.textContent = 'Copied'; setTimeout(() => t.textContent = 'Copy material list', 2000); }, show); }
+    catch (err) { show(); }
+  }
+});
+
+function start(data) {
+  let saved = data && data.walls ? data : null;
+  if (!saved) { try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
+  S = saved && Array.isArray(saved.walls) ? saved : SAMPLE();
+  S.corners ||= []; S.extra ||= {}; S.settings ||= {};
+  S.walls.forEach(w => { w.openings ||= []; w.dims ||= []; });
+  S.nextId = Math.max(S.nextId || 0, 1 + Math.max(0, ...S.walls.flatMap(w => [w.id, ...w.openings.map(o => o.id)]), ...S.corners.map(c => c.id)));
+  renderStatic(); renderWalls(); renderCorners(); fillFields(); update();
+  window.claude?.hot?.snapshot?.(() => S);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
