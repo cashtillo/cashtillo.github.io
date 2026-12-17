@@ -69,6 +69,17 @@ header{background:var(--surface);border-bottom:1px solid var(--border);padding:8
 .badge-label{background:rgba(59,130,246,.18);color:var(--accent2);border:1px solid rgba(59,130,246,.4)}
 .badge-bintag{background:#e2e8f0;color:#0f172a;border:1px solid #e2e8f0}
 .badge-soldout{background:rgba(248,113,113,.12);color:var(--red);border:1px solid rgba(248,113,113,.35)}
+.badge-new{background:rgba(251,191,36,.14);color:#fcd34d;border:1px solid rgba(251,191,36,.45)}
+.badge-gone{background:rgba(148,163,184,.14);color:#cbd5e1;border:1px solid rgba(148,163,184,.4)}
+.card.started{border-style:dashed;border-color:rgba(251,191,36,.55)}
+.card-qty{font-size:12px;color:var(--muted)}
+.btn-addtag{width:100%;background:#d97706;color:#fff;border:none;border-radius:10px;height:48px;font-size:15px;font-weight:700;cursor:pointer}
+.btn-addtag:hover{background:#b45309}
+.link-menards{font-size:13px;color:var(--accent2);text-align:center;padding:6px 0}
+.tab.tab-needtag.active{background:#d97706;border-color:#d97706;color:#fff}
+.sync-note{font-size:13px;color:var(--muted);margin:-4px 0 12px;line-height:1.45}
+.sync-note b{color:var(--text)}
+.sync-note.warn{color:#fcd34d}
 .badge-uploaded{background:rgba(165,180,252,.12);color:#c7d2fe;border:1px solid rgba(165,180,252,.35)}
 .card-name{font-weight:700;font-size:16px;line-height:1.35}
 .card-sku{font-family:var(--mono);font-size:13px;color:var(--accent2)}
@@ -230,9 +241,11 @@ header{background:var(--surface);border-bottom:1px solid var(--border);padding:8
         <button class="tab active" role="tab" onclick="setType('all',this)">All</button>
         <button class="tab" role="tab" onclick="setType('label',this)">Labels</button>
         <button class="tab" role="tab" onclick="setType('bintag',this)">Bin tags</button>
+        <button class="tab tab-needtag" role="tab" onclick="setType('needtag',this)">Needs bin tag <span id="needTagCount"></span></button>
         <button class="tab tab-soldout" role="tab" onclick="setType('soldout',this)">Sold out</button>
       </div>
     </div>
+    <div class="sync-note" id="syncNote" aria-live="polite"></div>
     <div class="grid" id="grid"></div>
     <div class="empty-state" id="emptyState" style="display:none">
       <p id="emptyText">No listings match your search.<br>Try a different item name or SKU.</p>
@@ -359,6 +372,7 @@ header{background:var(--surface);border-bottom:1px solid var(--border);padding:8
       <div class="help-item"><h4>Search</h4><p>Type any part of the item name or SKU, with or without the dash, to find a listing.</p></div>
       <div class="help-item"><h4>View &amp; Print</h4><p>Tap View &amp; Print on any card to open the original tag, then print from your browser.</p></div>
       <div class="help-item"><h4>Adding a new listing</h4><p>Save the approval email to the Ray's List folder, then upload the PDF here. Every listing inside is scanned automatically. Uploads are saved on the device you upload from.</p></div>
+      <div class="help-item"><h4>Ray&#39;s List check</h4><p>Every morning the page is checked against Menards&#39; Ray&#39;s List for Hodgkins. Items no longer listed there move to Sold out on their own and are removed after 7 days. New building materials listings show under Needs bin tag until you upload their bin tag PDF.</p></div>
       <div class="help-item"><h4>Sold out</h4><p>Tap Sold out when an item sells through. It hides from the main list and is removed after 7 days. Tap Restore before then to bring it back.</p></div>
       <div class="help-item"><h4>Audit mode</h4><p>PIN protected. Shows every original tag as one scroll, so you can scan barcodes off the screen or print them all. Ask David for access.</p></div>
     </div>
@@ -731,6 +745,7 @@ async function init(){
     var purged=await purgeSoldOut();
     if(purged){uploadedListings=await idbGetAll('listings');getAllListings();}
   }catch(e){showToast('Saved uploads could not be opened on this device',true);}
+  try{await syncWithFeed();}catch(e){}
   render();
 }
 
@@ -801,7 +816,7 @@ async function confirmParsedListings(){
       for(var i=0;i<pendingParsed.length;i++){
         var l=pendingParsed[i];
         var id='upload_'+Date.now()+'_'+i;
-        var entry={id:id,name:l.name,sku:l.sku,was:l.was,now:l.now,unit:l.unit,type:l.type,pdf:sharedPdfId,page:0,uploaded:true,date:nowDate()};
+        var entry={id:id,name:l.name,sku:l.sku,was:l.was,now:l.now,unit:l.unit,type:l.type,pdf:sharedPdfId,page:0,uploaded:true,date:nowDate(),addedAt:Date.now()};
         var old=uploadedListings.find(function(x){return skuDigits(x.sku)===skuDigits(l.sku);});
         if(old){
           await removeUploadedListing(old);
@@ -812,6 +827,7 @@ async function confirmParsedListings(){
         await idbPut('listings',entry);
       }
       uploadedListings=await idbGetAll('listings');getAllListings();
+      if(feed)startedListings=planStarted(feed,getAllListings(),Date.now());
       closeModal('parseModal');document.getElementById('fileInput').value='';pendingParsed=[];pendingFile=null;render();
       var msg=savedCount+' listing'+(savedCount!==1?'s':'')+' added';if(updatedCount>0)msg+=', '+updatedCount+' updated';
       document.getElementById('successTitle').textContent=(savedCount+updatedCount)>0?'Done':'Nothing new';
@@ -835,8 +851,9 @@ async function saveManualListing(){
   reader.onload=async function(e){
     try{
       await idbPut('pdfs',{id:id,data:e.target.result});
-      await idbPut('listings',{id:id,name:name,sku:sku,type:type,pdf:id,page:0,uploaded:true,date:nowDate()});
+      await idbPut('listings',{id:id,name:name,sku:sku,type:type,pdf:id,page:0,uploaded:true,date:nowDate(),addedAt:Date.now()});
       uploadedListings=await idbGetAll('listings');getAllListings();
+      if(feed)startedListings=planStarted(feed,getAllListings(),Date.now());
       closeModal('tagModal');document.getElementById('fileInput').value='';pendingFile=null;render();
       document.getElementById('successTitle').textContent='Listing added';
       document.getElementById('successDetail').textContent=name+' (SKU: '+sku+') saved.';
@@ -854,7 +871,12 @@ function confirmSoldOut(){
   if(!pendingSoldSid)return;var so=getSoldOut();so[pendingSoldSid]=Date.now();setSoldOut(so);
   closeConfirmSold();render();showToast('Marked sold out. It will be removed in 7 days.');
 }
-function markRestored(sid){var so=getSoldOut();delete so[sid];setSoldOut(so);render();showToast('Restored');}
+function markRestored(sid){
+  var so=getSoldOut();delete so[sid];setSoldOut(so);
+  var gone=getGone();
+  if(gone[sid]){var keep=getKeep();keep[gone[sid].sku]=Date.now();setKeep(keep);delete gone[sid];setGone(gone);}
+  render();showToast('Restored');
+}
 
 // -- PIN / HELP --
 function openPinModal(){document.getElementById('pinInput').value='';document.getElementById('pinError').textContent='';openModal('pinModal');setTimeout(function(){document.getElementById('pinInput').focus();},100);}
@@ -968,6 +990,121 @@ function downloadViewer(){
 }
 function closeViewer(){closeModal('viewerBg');document.getElementById('viewerCanvasScroll').innerHTML='';currentViewerData=null;}
 
+
+// -- RAY'S LIST SYNC (Hodgkins) --
+// A daily check reads Menards' Ray's List for the Hodgkins store and saves it as hodgkins.json next to this page.
+// Items whose SKU is no longer listed there go to Sold out (hidden now, removed for good after 7 days).
+// Building materials listings that are on Ray's List but not here show as "Needs bin tag" cards.
+var FEED_URL='hodgkins.json';
+var FEED_STORE_ID=3206;
+var FEED_MAX_AGE_DAYS=3;     // an older check removes nothing
+var UPLOAD_GRACE_DAYS=2;     // a fresh upload is never removed before Menards has had time to post it
+var FEED_MIN_LISTINGS=10;    // a near-empty check is treated as a failed read
+var feed=null,feedState='none',startedListings=[];
+function getGone(){return lsGet('raysGone',{})||{};}
+function setGone(o){lsSet('raysGone',o);}
+function getKeep(){return lsGet('raysKeep',{})||{};}
+function setKeep(o){lsSet('raysKeep',o);}
+function feedCheckedMs(f){var t=Date.parse(f&&f.checkedAt);return isNaN(t)?0:t;}
+// 'ok', or why the check can't be used to remove anything
+function feedStatus(f,now){
+  if(!f||!Array.isArray(f.listings))return 'none';
+  if(Number(f.storeId)!==FEED_STORE_ID)return 'wrongstore';
+  var t=feedCheckedMs(f);if(!t)return 'none';
+  if((now||Date.now())-t>FEED_MAX_AGE_DAYS*86400000)return 'stale';
+  if(!f.complete||f.listings.length<FEED_MIN_LISTINGS)return 'incomplete';
+  return 'ok';
+}
+function addedMs(l){
+  if(l.addedAt)return Number(l.addedAt);
+  var m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(l.date||'');
+  return m?new Date(+m[3],+m[1]-1,+m[2]).getTime():0;
+}
+function liveSkuSet(f){var s={};(f.listings||[]).forEach(function(x){var d=skuDigits(x.sku);if(d)s[d]=true;});return s;}
+// Pure: what a check means for the listings on this page. Returns {hide:[{sid,sku}], back:[sid], dropKeep:[sku]}
+function planSync(f,listings,soldOut,gone,keep,now){
+  var out={hide:[],back:[],dropKeep:[]};
+  if(feedStatus(f,now)!=='ok')return out;
+  var live=liveSkuSet(f);
+  // Listed again: undo our own hiding, and stop keeping SKUs the store lists once more
+  Object.keys(gone).forEach(function(sid){if(live[gone[sid].sku])out.back.push(sid);});
+  Object.keys(keep).forEach(function(d){if(live[d])out.dropKeep.push(d);});
+  listings.forEach(function(l){
+    var sid=sidOf(l),d=skuDigits(l.sku);
+    if(!d||live[d]||soldOut[sid]||keep[d])return;
+    if(l.uploaded){var a=addedMs(l);if(!a||now-a<UPLOAD_GRACE_DAYS*86400000)return;}
+    out.hide.push({sid:sid,sku:d});
+  });
+  return out;
+}
+// Pure: building materials listings on Ray's List that have no listing on this page yet, one card per SKU
+function planStarted(f,listings,now){
+  var st=feedStatus(f,now);
+  if(st==='none'||st==='wrongstore'||st==='stale')return [];
+  var have={};listings.forEach(function(l){var d=skuDigits(l.sku);if(d)have[d]=true;});
+  var bySku={},order=[];
+  (f.listings||[]).forEach(function(x){
+    var d=skuDigits(x.sku);
+    // A listing whose SKU wasn't read still shows, keyed by its Ray's List number
+    var key=d||(/^b-\d+$/.test(x.id||'')?x.id:'');
+    if(!key||(d&&have[d])||!/building materials/i.test(x.category||''))return;
+    d=key;
+    if(!bySku[d]){bySku[d]={id:'rl_'+d,started:true,type:'started',sku:skuDigits(x.sku),name:x.name||('Item '+d),was:x.was||'',now:x.now||'',unit:(x.unit||'EACH').toUpperCase(),qty:0,links:[]};order.push(d);}
+    var s=bySku[d];s.qty+=Number(x.qty)||0;
+    if(/^b-\d+$/.test(x.id||''))s.links.push(x.id);
+  });
+  return order.map(function(d){return bySku[d];});
+}
+async function loadFeed(){
+  try{
+    var r=await fetch(FEED_URL+'?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)return null;
+    return await r.json();
+  }catch(e){return null;}
+}
+async function syncWithFeed(){
+  feed=await loadFeed();
+  var now=Date.now();feedState=feedStatus(feed,now);
+  var all=getAllListings(),so=getSoldOut(),gone=getGone(),keep=getKeep();
+  var p=planSync(feed,all,so,gone,keep,now);
+  p.back.forEach(function(sid){delete so[sid];delete gone[sid];});
+  p.dropKeep.forEach(function(d){delete keep[d];});
+  p.hide.forEach(function(h){so[h.sid]=now;gone[h.sid]={sku:h.sku,at:now};});
+  if(p.back.length||p.dropKeep.length||p.hide.length){setSoldOut(so);setGone(gone);setKeep(keep);}
+  startedListings=planStarted(feed,getAllListings(),now);
+  feed&&(feed._result={hidden:p.hide.length,back:p.back.length});
+  return p;
+}
+function syncNoteHtml(){
+  if(feedState==='none'||!feed)return '';
+  var when=new Date(feedCheckedMs(feed)).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  if(feedState==='stale')return {warn:true,html:'Ray&#39;s List was last checked '+esc(when)+'. That is too old, so nothing was removed.'};
+  if(feedState==='incomplete')return {warn:true,html:'The last Ray&#39;s List check ('+esc(when)+') did not read the whole list, so nothing was removed.'};
+  if(feedState==='wrongstore')return {warn:true,html:'The Ray&#39;s List check is for another store, so it was not used.'};
+  var parts=['Checked against Ray&#39;s List for Hodgkins <b>'+esc(when)+'</b>.'];
+  var h=feed._result?feed._result.hidden:0;
+  if(h)parts.push('<b>'+h+'</b> item'+(h!==1?'s':'')+' no longer listed moved to Sold out.');
+  if(startedListings.length)parts.push('<b>'+startedListings.length+'</b> new building materials listing'+(startedListings.length!==1?'s need':' needs')+' a bin tag.');
+  return {warn:false,html:parts.join(' ')};
+}
+function renderSyncNote(){
+  var el=document.getElementById('syncNote');if(!el)return;
+  var n=syncNoteHtml();
+  el.innerHTML=n?n.html:'';el.classList.toggle('warn',!!(n&&n.warn));
+  var c=document.getElementById('needTagCount');if(c)c.textContent=startedListings.length?'('+startedListings.length+')':'';
+}
+function startedCardHtml(l){
+  var link=l.links[0]?'<a class="link-menards" href="https://www.menards.com/main/'+esc(l.links[0])+'.htm" target="_blank" rel="noopener">See it on Ray&#39;s List</a>':'';
+  return '<div class="card started">' +
+    '<div class="card-badges"><span class="badge badge-new">Needs bin tag</span></div>' +
+    '<div class="card-name">'+esc(l.name)+'</div>' +
+    '<div class="card-sku">'+(l.sku?'SKU '+esc(displaySku(l.sku)):'SKU not read yet')+'</div>' +
+    (l.was||l.now?'<div class="card-price"><span class="was">'+esc(l.was)+'</span><span class="now">'+esc(l.now)+'</span><span class="unit">'+esc(l.unit)+'</span></div>':'') +
+    (l.qty?'<div class="card-qty">'+l.qty+' on Ray&#39;s List at Hodgkins</div>':'') +
+    '<div class="card-actions"><button class="btn-addtag" data-action="addtag">Add bin tag PDF</button>'+link+'</div>' +
+  '</div>';
+}
+
 // -- MAIN RENDER --
 function setType(t,el){activeType=t;document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active');x.setAttribute('aria-selected','false');});el.classList.add('active');el.setAttribute('aria-selected','true');render();}
 function clearSearch(){var s=document.getElementById('searchInput');s.value='';render();s.focus();}
@@ -993,18 +1130,24 @@ function render(){
     var isSold=!!so[sidOf(l)];
     var mq=matches(l,q,qDigits);
     if(activeType==='soldout')return mq&&isSold;
+    if(activeType==='needtag')return false;
     return mq&&!isSold&&(activeType==='all'||l.type===activeType);
   });
-  document.getElementById('statTotal').textContent=all.length;
+  var started=(activeType==='all'||activeType==='needtag')?startedListings.filter(function(l){return matches(l,q,qDigits);}):[];
+  filtered=filtered.concat(started);
+  renderSyncNote();
+  var gone=getGone();
+  document.getElementById('statTotal').textContent=all.length+startedListings.length;
   document.getElementById('statShowing').textContent=filtered.length;
   var grid=document.getElementById('grid'),empty=document.getElementById('emptyState');
   if(!filtered.length){
     grid.innerHTML='';empty.style.display='block';
-    document.getElementById('emptyText').innerHTML=activeType==='soldout'&&!q?'Nothing is marked sold out.':'No listings match your search.<br>Try a different item name or SKU.';
+    document.getElementById('emptyText').innerHTML=activeType==='soldout'&&!q?'Nothing is marked sold out.':activeType==='needtag'&&!q?'Every building materials listing on Ray&#39;s List has its bin tag here.':'No listings match your search.<br>Try a different item name or SKU.';
     return;
   }
   empty.style.display='none';
   grid.innerHTML=filtered.map(function(l){
+    if(l.started)return startedCardHtml(l);
     var sid=sidOf(l);var isSold=!!so[sid];
     var daysLeft='';
     if(isSold){var d=Math.max(0,Math.ceil((SOLD_OUT_DAYS*86400000-(Date.now()-so[sid]))/86400000));daysLeft=' ('+d+'d left)';}
@@ -1012,6 +1155,7 @@ function render(){
       '<div class="card-badges">' +
         '<span class="badge '+(l.type==='label'?'badge-label':'badge-bintag')+'">'+(l.type==='label'?'Label':'Bin tag')+'</span>' +
         (isSold?'<span class="badge badge-soldout">Sold out'+daysLeft+'</span>':'') +
+        (isSold&&gone[sid]?'<span class="badge badge-gone">Off Ray&#39;s List</span>':'') +
         (l.uploaded?'<span class="badge badge-uploaded">Uploaded</span>':'') +
       '</div>' +
       '<div class="card-name">'+esc(l.name)+'</div>' +
@@ -1036,6 +1180,7 @@ document.getElementById('grid').addEventListener('click',function(e){
   else if(action==='sold')promptSoldOut(btn.dataset.sid,btn.dataset.name);
   else if(action==='restore')markRestored(btn.dataset.sid);
   else if(action==='delete')deleteUploaded(btn.dataset.id);
+  else if(action==='addtag')openUploadReminder();
 });
 function deleteUploaded(id){
   var l=uploadedListings.find(function(x){return x.id===id;});if(!l)return;

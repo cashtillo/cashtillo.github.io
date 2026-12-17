@@ -1,0 +1,39 @@
+name: Ray's List check (Hodgkins)
+
+on:
+  schedule:
+    - cron: "15 11 * * *"   # every day, 5:15 AM Chicago standard time
+  workflow_dispatch: {}      # "Run workflow" button on GitHub
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rays-list-sync
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Read Ray's List for Hodgkins
+        run: node tools/rays-list-sync.mjs rays-list/hodgkins.json
+      - name: Save the result
+        run: |
+          if git diff --quiet -- rays-list/hodgkins.json && git ls-files --error-unmatch rays-list/hodgkins.json >/dev/null 2>&1; then
+            echo "No change"; exit 0
+          fi
+          git config user.name "rays-list-check"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rays-list/hodgkins.json
+          git commit -m "Ray's List check for Hodgkins"
+          git push
