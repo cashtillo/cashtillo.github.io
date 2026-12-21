@@ -537,7 +537,7 @@ function parseRaysListPDF(text){
       else if(nowSplit){type='bintag';now=parseFloat(nowSplit[1]+'.'+nowSplit[2]);unit=nowSplit[3].toUpperCase();}
       else if(nowLabel){type='label';now=parseFloat(nowLabel[1]);unit=(nowLabel[2]||'EACH').toUpperCase();}
       else return;
-      var skuMatch=block.match(/(\d{3}-\d{4})/)||block.match(/(\d{7})/);
+      var skuMatch=block.match(/(\d{3}-\d{4})/)||block.match(/Sku\s*#?:?\s*(\d{7})\b/i)||block.match(/(\d{7})/);
       if(!skuMatch)return;sku=skuMatch[1];
       if(sku.length===7)sku=sku.slice(0,3)+'-'+sku.slice(3);
       if(seenSkus[sku])return;
@@ -720,7 +720,7 @@ function getAllListings(){
 }
 function getByIdx(idx){return allListingsCache.find(function(l){return l._idx===idx;});}
 
-var uploadedListings=[],pendingFile=null,pendingParsed=[],activeType='all',pendingSoldSid=null,pendingDeleteId=null,droppedFile=null,currentViewerData=null;
+var uploadedListings=[],pendingFile=null,pendingParsed=[],activeType='all',pendingSoldSid=null,pendingDeleteId=null,droppedFile=null,currentViewerData=null,pendingStartCard=null;
 
 function toggleBanner(){
   var banner=document.getElementById('instructionBanner');
@@ -758,8 +758,9 @@ dz.addEventListener('drop',function(e){e.preventDefault();dz.classList.remove('d
 function openModal(id){document.getElementById(id).classList.add('open');}
 function closeModal(id){document.getElementById(id).classList.remove('open');}
 
-function openUploadReminder(){openModal('reminderModal');}
-function closeReminderModal(){droppedFile=null;closeModal('reminderModal');}
+// card: the Needs bin tag card the upload was started from, or nothing for a plain upload
+function openUploadReminder(card){pendingStartCard=card&&card.started?card:null;openModal('reminderModal');}
+function closeReminderModal(){droppedFile=null;pendingStartCard=null;closeModal('reminderModal');}
 function proceedToUpload(){
   closeModal('reminderModal');
   if(droppedFile){handleFile(droppedFile);droppedFile=null;}else{document.getElementById('fileInput').click();}
@@ -778,7 +779,8 @@ function handleFile(file){
     else{
       document.getElementById('tagFilename').textContent=file.name;
       document.getElementById('parseErrorMsg').style.display='block';
-      document.getElementById('tagName').value='';document.getElementById('tagSku').value='';
+      var sc=pendingStartCard;
+      document.getElementById('tagName').value=sc?sc.name:'';document.getElementById('tagSku').value=sc&&sc.sku?displaySku(sc.sku):'';
       openModal('tagModal');
       setTimeout(function(){document.getElementById('tagName').focus();},100);
     }
@@ -799,7 +801,7 @@ function showParsePreview(filename,parsed){
   }).join('');
   openModal('parseModal');
 }
-function closeParseModal(){pendingParsed=[];pendingFile=null;closeModal('parseModal');document.getElementById('fileInput').value='';}
+function closeParseModal(){pendingParsed=[];pendingFile=null;pendingStartCard=null;closeModal('parseModal');document.getElementById('fileInput').value='';}
 
 async function confirmParsedListings(){
   if(!pendingParsed.length||!pendingFile)return;
@@ -813,10 +815,12 @@ async function confirmParsedListings(){
       var sharedPdfId='upload_'+Date.now()+'_pdf';
       await idbPut('pdfs',{id:sharedPdfId,data:pdfData});
       var builtInDigits={};BUILT_IN_LISTINGS.forEach(function(l){builtInDigits[skuDigits(l.sku)]=true;});
-      for(var i=0;i<pendingParsed.length;i++){
-        var l=pendingParsed[i];
+      var toSave=linkToStarted(pendingParsed,pendingStartCard,feed);
+      for(var i=0;i<toSave.length;i++){
+        var l=toSave[i];
         var id='upload_'+Date.now()+'_'+i;
         var entry={id:id,name:l.name,sku:l.sku,was:l.was,now:l.now,unit:l.unit,type:l.type,pdf:sharedPdfId,page:0,uploaded:true,date:nowDate(),addedAt:Date.now()};
+        if(l.rlIds)entry.rlIds=l.rlIds;if(l.tagSku)entry.tagSku=l.tagSku;if(l.tagName)entry.tagName=l.tagName;
         var old=uploadedListings.find(function(x){return skuDigits(x.sku)===skuDigits(l.sku);});
         if(old){
           await removeUploadedListing(old);
@@ -828,7 +832,7 @@ async function confirmParsedListings(){
       }
       uploadedListings=await idbGetAll('listings');getAllListings();
       if(feed)startedListings=planStarted(feed,getAllListings(),Date.now());
-      closeModal('parseModal');document.getElementById('fileInput').value='';pendingParsed=[];pendingFile=null;render();
+      closeModal('parseModal');document.getElementById('fileInput').value='';pendingParsed=[];pendingFile=null;pendingStartCard=null;render();
       var msg=savedCount+' listing'+(savedCount!==1?'s':'')+' added';if(updatedCount>0)msg+=', '+updatedCount+' updated';
       document.getElementById('successTitle').textContent=(savedCount+updatedCount)>0?'Done':'Nothing new';
       document.getElementById('successDetail').textContent=msg;
@@ -839,7 +843,7 @@ async function confirmParsedListings(){
   reader.readAsDataURL(pendingFile);
 }
 
-function cancelUpload(){pendingFile=null;closeModal('tagModal');document.getElementById('fileInput').value='';}
+function cancelUpload(){pendingFile=null;pendingStartCard=null;closeModal('tagModal');document.getElementById('fileInput').value='';}
 async function saveManualListing(){
   var name=document.getElementById('tagName').value.trim();
   var sku=document.getElementById('tagSku').value.trim();
@@ -851,10 +855,12 @@ async function saveManualListing(){
   reader.onload=async function(e){
     try{
       await idbPut('pdfs',{id:id,data:e.target.result});
-      await idbPut('listings',{id:id,name:name,sku:sku,type:type,pdf:id,page:0,uploaded:true,date:nowDate(),addedAt:Date.now()});
+      var rec={id:id,name:name,sku:sku,type:type,pdf:id,page:0,uploaded:true,date:nowDate(),addedAt:Date.now()};
+      if(pendingStartCard&&pendingStartCard.links&&pendingStartCard.links.length)rec.rlIds=pendingStartCard.links.slice();
+      await idbPut('listings',rec);
       uploadedListings=await idbGetAll('listings');getAllListings();
       if(feed)startedListings=planStarted(feed,getAllListings(),Date.now());
-      closeModal('tagModal');document.getElementById('fileInput').value='';pendingFile=null;render();
+      closeModal('tagModal');document.getElementById('fileInput').value='';pendingFile=null;pendingStartCard=null;render();
       document.getElementById('successTitle').textContent='Listing added';
       document.getElementById('successDetail').textContent=name+' (SKU: '+sku+') saved.';
       openModal('successModal');
@@ -1065,18 +1071,39 @@ function planSync(f,listings,soldOut,gone,keep,now){
   });
   return out;
 }
+// Pure: an upload started from a Needs bin tag card always clears that card.
+// If no scanned listing already matches the card, the closest one takes the card's SKU and name
+// (the scan's own SKU and name are kept as tagSku/tagName). Every saved listing is linked to the card's Ray's List number.
+function linkToStarted(parsed,card,f){
+  var list=(parsed||[]).map(function(l){var c={};for(var k in l)c[k]=l[k];return c;});
+  if(!card||!list.length)return list;
+  var d=skuDigits(card.sku),shared=sharedSkuNames(f);
+  var covers=function(l){return !!d&&skuDigits(l.sku)===d&&(!shared[d]||namesMatch(l.name,card.name));};
+  var links=(card.links||[]).slice();
+  var hit=list.findIndex(covers);
+  if(hit<0){
+    hit=list.length===1?0:list.findIndex(function(l){return namesMatch(l.name,card.name);});
+    if(hit<0)hit=0;
+    var t=list[hit];
+    if(d){t.tagSku=t.sku;t.sku=displaySku(d);}
+    t.tagName=t.name;t.name=card.name;
+  }
+  if(links.length)list[hit].rlIds=links;
+  return list;
+}
 // Pure: building materials listings on Ray's List that have no listing on this page yet, one card per SKU
 // (one card per Ray's List listing when several listings share a SKU)
 function planStarted(f,listings,now){
   var st=feedStatus(f,now);
   if(st==='none'||st==='wrongstore'||st==='stale')return [];
   var shared=sharedSkuNames(f);
-  var have={},sharedHave={};
-  listings.forEach(function(l){var d=skuDigits(l.sku);if(!d)return;if(shared[d])(sharedHave[d]=sharedHave[d]||[]).push(l.name||'');else have[d]=true;});
+  var have={},sharedHave={},haveBid={};
+  listings.forEach(function(l){(l.rlIds||[]).forEach(function(b){haveBid[b]=true;});var d=skuDigits(l.sku);if(!d)return;if(shared[d])(sharedHave[d]=sharedHave[d]||[]).push(l.name||'');else have[d]=true;});
   var bySku={},order=[];
   (f.listings||[]).forEach(function(x){
     var d=skuDigits(x.sku),bid=/^b-\d+$/.test(x.id||'')?x.id:'';
     if(!/building materials/i.test(x.category||''))return;
+    if(bid&&haveBid[bid])return;
     var key;
     if(d&&shared[d]){
       if((sharedHave[d]||[]).some(function(n){return namesMatch(n,x.name);}))return;
@@ -1138,7 +1165,7 @@ function startedCardHtml(l){
     '<div class="card-sku">'+(l.sku?'SKU '+esc(displaySku(l.sku)):'SKU not read yet')+'</div>' +
     (l.was||l.now?'<div class="card-price"><span class="was">'+esc(l.was)+'</span><span class="now">'+esc(l.now)+'</span><span class="unit">'+esc(l.unit)+'</span></div>':'') +
     (l.qty?'<div class="card-qty">'+l.qty+' on Ray&#39;s List at Hodgkins</div>':'') +
-    '<div class="card-actions"><button class="btn-addtag" data-action="addtag">Add bin tag PDF</button>'+link+'</div>' +
+    '<div class="card-actions"><button class="btn-addtag" data-action="addtag" data-key="'+esc(l.id)+'">Add bin tag PDF</button>'+link+'</div>' +
   '</div>';
 }
 
@@ -1217,7 +1244,7 @@ document.getElementById('grid').addEventListener('click',function(e){
   else if(action==='sold')promptSoldOut(btn.dataset.sid,btn.dataset.name);
   else if(action==='restore')markRestored(btn.dataset.sid);
   else if(action==='delete')deleteUploaded(btn.dataset.id);
-  else if(action==='addtag')openUploadReminder();
+  else if(action==='addtag')openUploadReminder(startedListings.find(function(s){return s.id===btn.dataset.key;}));
 });
 function deleteUploaded(id){
   var l=uploadedListings.find(function(x){return x.id===id;});if(!l)return;
