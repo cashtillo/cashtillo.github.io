@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Menards Tool Boxes</title>
-<meta name="claude:search" content="A home page that links to five in-store tools: a line-item estimating tool, a quick quote calculator for tax and rebate, roofing and siding material calculators, and a clearance listing tracker. Dark navy cards with one tap to open each tool.">
+<meta name="claude:search" content="A home page that links to six in-store tools: a line-item estimating tool, a quick quote calculator for tax and rebate, roofing and siding material calculators, a decking and railing price catalog, and a clearance listing tracker. Dark navy cards with one tap to open each tool.">
 <meta name="theme-color" content="#0a1222">
 <style>
 :root{color-scheme:dark;--bg:#0a1222;--surface:#111c33;--surface2:#16233f;--border:#23345a;--ink:#e9eef7;--muted:#9aabc7;--accent:#3b82f6;--accent-ink:#93c5fd}
@@ -24,17 +24,17 @@ main{flex:1;padding:28px 20px 40px}
 .card h2{font-size:18px;font-weight:700}
 .card p{font-size:14px;color:var(--muted);line-height:1.5}
 .go{margin-top:auto;padding-top:10px;font-size:14px;font-weight:600;color:var(--c)}
-.bid{--c:#22c55e}.calc{--c:#60a5fa}.ray{--c:#a5b4fc}.roof{--c:#fb7a5c}.side{--c:#2dd4bf}
+.bid{--c:#22c55e}.calc{--c:#60a5fa}.ray{--c:#a5b4fc}.roof{--c:#fb7a5c}.side{--c:#2dd4bf}.deck{--c:#e0a458}
 footer{text-align:center;padding:20px;font-size:13px;color:var(--muted);border-top:1px solid var(--border)}
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
 </style>
 <link rel="stylesheet" href="assets/toolbox.css">
 </head>
 <body>
-<nav class="tb-nav" aria-label="Tool Boxes"><div class="tb-in"><a class="tb-home" href="">Tool Boxes</a><a href="bidroom/">Bidroom</a><a href="quote/">Quote</a><a href="roofing/">Roofing</a><a href="siding/">Siding</a><a href="rays-list/">Ray's List</a></div></nav>
+<nav class="tb-nav" aria-label="Tool Boxes"><div class="tb-in"><a class="tb-home" href="">Tool Boxes</a><a href="bidroom/">Bidroom</a><a href="quote/">Quote</a><a href="roofing/">Roofing</a><a href="siding/">Siding</a><a href="decking/">Decking</a><a href="rays-list/">Ray's List</a></div></nav>
 <header><div class="wrap">
   <h1>Menards Tool Boxes</h1>
-  <p>Tools for quoting, estimating, roofing, siding and clearance tags</p>
+  <p>Tools for quoting, estimating, roofing, siding, decking and clearance tags</p>
 </div></header>
 <main><div class="wrap grid">
   <a href="bidroom/" class="card bid">
@@ -60,6 +60,12 @@ footer{text-align:center;padding:20px;font-size:13px;color:var(--muted);border-t
     <h2>Siding Calculator</h2>
     <p>Enter each wall and opening to get siding squares, starter, J-channel, corners and more.</p>
     <span class="go">Open siding calculator &rarr;</span>
+  </a>
+  <a href="decking/" class="card deck">
+    <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18M5 9v6M9.5 9v6M14.5 9v6M19 9v6M2 15h20M2 19h20"/></svg></div>
+    <h2>Decking &amp; Railing Catalog</h2>
+    <p>TimberTech boards, railing and fasteners with model numbers and retail at every quantity level.</p>
+    <span class="go">Open catalog &rarr;</span>
   </a>
   <a href="rays-list/" class="card ray">
     <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div>

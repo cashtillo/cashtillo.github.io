@@ -10,6 +10,7 @@ In-store tools, served at https://cashtillo.github.io/
 | `quote/` | Quote calculator (tax 10.25%, 11% rebate) |
 | `roofing/` | Roofing material calculator |
 | `siding/` | Siding material calculator |
+| `decking/` | TimberTech decking, railing and fastener catalog (cost is encrypted, retail is public) |
 | `rays-list/` | Ray's List clearance tracker |
 | `assets/toolbox.css` | The navigation bar shared by every tool |
 
