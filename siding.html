@@ -1,8 +1,37 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The siding calculator has moved</title>
-<meta name="claude:search" content="A forwarding page: The siding calculator moved to a new address in Tool Boxes, and this page sends you there.">
-<meta http-equiv="refresh" content="0; url=siding/">
-<script>location.replace("siding/"+location.search+location.hash)</script>
-<style>body{background:#0a1222;color:#e9eef7;font:16px/1.5 system-ui,-apple-system,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0}a{color:#93c5fd}</style>
-</head><body><p>The siding calculator has moved. <a href="siding/">Open The siding calculator</a></p></body></html>
+<title>This site has moved</title>
+<meta name="claude:search" content="Forwarding page. The tools moved to HODG ToolBox; this page carries saved work to the new address.">
+<style>body{background:#0a1222;color:#e9eef7;font:17px/1.5 system-ui,-apple-system,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh}main{max-width:460px;padding:24px}h1{font-size:28px;line-height:1.15;margin:0 0 10px}p{margin:0 0 14px;color:#c3cee2}.b{display:block;width:100%;min-height:52px;border:0;border-radius:10px;background:#2563eb;color:#fff;font:600 17px/1 inherit;font-family:inherit;cursor:pointer;margin:18px 0 6px}a{color:#93c5fd}.s{display:inline-flex;min-height:44px;align-items:center}:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}</style></head><body><main><h1 id="t">We’ve moved to HODG ToolBox</h1><p id="m" role="status">Checking this device for saved work…</p><button class="b" id="b" hidden>Bring my saved work</button><a class="s" id="g" href="https://hodgtoolbox.github.io/">Go to the new site</a></main>
+<script>
+const NEW='https://hodgtoolbox.github.io',$=i=>document.getElementById(i),to=location.pathname+location.search+location.hash,dest=NEW+to;
+const KEYS=['bidroomSaves','soldOut','raysRetired','roofcalc.v1','sidingcalc.v1','bannerHidden','decking-guest-list','decking-cost-code'];
+$('g').href=dest;
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+async function read(){
+  const ls={},idb={listings:[],pdfs:[]};KEYS.forEach(k=>{const v=get(k);if(v!==null)ls[k]=v});
+  const has=!indexedDB.databases||(await indexedDB.databases()).some(d=>d.name==='RaysListDB');
+  if(has)await new Promise((ok,no)=>{const r=indexedDB.open('RaysListDB');r.onerror=()=>no(r.error);r.onsuccess=()=>{const d=r.result,s=['listings','pdfs'].filter(x=>d.objectStoreNames.contains(x));if(!s.length){d.close();return ok()}
+    const t=d.transaction(s,'readonly');s.forEach(x=>{t.objectStore(x).getAll().onsuccess=e=>idb[x]=e.target.result});t.oncomplete=()=>{d.close();ok()};t.onerror=()=>no(t.error)}});
+  return{ls,idb};
+}
+const n=k=>{try{return Object.keys(JSON.parse(get(k))||{}).length}catch(e){return 0}};
+let data,win,tm;
+(async()=>{
+  if(get('hodg-moved'))return location.replace(dest);
+  try{data=await read()}catch(e){$('m').textContent='This device’s saved work couldn’t be read. Close other tabs of this site and reload the page. Nothing has been deleted.';return}
+  const jobs=n('bidroomSaves'),up=data.idb.listings.length,g=(()=>{try{return JSON.parse(get('decking-guest-list')).r.length}catch(e){return 0}})(),calc=['roofcalc.v1','sidingcalc.v1'].filter(k=>get(k)).length;
+  const w=[jobs&&`${jobs} Bidroom job${jobs>1?'s':''}`,up&&`${up} Ray’s List upload${up>1?'s':''}`,g&&'a decking guest list',calc&&'roofing or siding measurements'].filter(Boolean);
+  if(!w.length&&!Object.keys(data.ls).length)return location.replace(dest);
+  $('m').textContent=w.length?`This device has ${w.length>1?w.slice(0,-1).join(', ')+' and '+w[w.length-1]:w[0]} saved. Bring them with you in one tap.`:'This device has a few saved settings. Bring them with you in one tap.';
+  $('b').hidden=false;$('g').textContent='Go without them for now';
+})();
+const fail=t=>{clearTimeout(tm);$('b').disabled=false;$('b').textContent='Try again';$('m').textContent=t};
+$('b').onclick=()=>{win=window.open(NEW+'/move/','_blank');if(!win)return fail('Your browser blocked the new tab. Allow pop-ups for this site, then try again.');$('b').disabled=true;$('b').textContent='Moving…';tm=setTimeout(()=>fail('The new site didn’t answer. Check your connection and try again. Nothing has been deleted.'),30000)};
+addEventListener('message',e=>{
+  if(e.origin!==NEW||e.source!==win||!e.data)return;
+  if(e.data.type==='hodg-ready')win.postMessage({type:'hodg-move',to,...data},NEW);
+  if(e.data.type==='hodg-fail')fail('That didn’t finish. Your saved work is still here, so you can try again.');
+  if(e.data.type==='hodg-done'){clearTimeout(tm);put('hodg-moved','1');$('t').textContent='All moved';$('m').textContent='Your saved work is on the new site. You can close this tab and update your bookmark.';$('b').hidden=true;$('g').textContent='Go to the new site'}
+});
+</script></body></html>
